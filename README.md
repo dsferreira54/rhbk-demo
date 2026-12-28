@@ -1,0 +1,68 @@
+# Red Hat build of Keycloak no OpenShift
+
+Laboratório GitOps para clusters descartáveis. A primeira fase instala OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação. O teste inicial usa o discovery OIDC do realm `master`. As aplicações e os realms dos cenários entram nas fases seguintes.
+
+## Subir o laboratório
+
+Use uma sessão `oc` de administrador no OpenShift, com acesso ao catálogo `redhat-operators`, às imagens de `registry.redhat.io`, ao GitHub e a uma StorageClass padrão. O ambiente local usa Bash, oc, Git, OpenSSL, jq e curl com suporte a `--retry-all-errors`. Helm é necessário para validação local dos charts. O Argo CD renderiza os charts publicados em `main`.
+
+```bash
+git clone https://github.com/dsferreira54/rhbk-demo.git
+cd rhbk-demo
+oc whoami --show-server
+./deploy.sh
+```
+
+O script usa o contexto atual. Confirme o servidor antes de executar. Em outro cluster, faça o login correspondente e repita `./deploy.sh`. O hostname deriva do domínio de ingress de cada instalação. Os dados do laboratório pertencem ao volume daquele cluster. Ao recriar o cluster, o banco e as credenciais são novos.
+
+## Como o deploy progride
+
+O bootstrap instala o operador OpenShift GitOps no canal `latest` quando ainda não há uma assinatura. Quando ela já existe, espera a instância padrão `openshift-gitops`. O namespace do laboratório é marcado para gerenciamento pela instância padrão. As permissões adicionais do controller para OLM e Keycloak têm escopo local.
+
+| Application | Wave | Recursos |
+| --- | ---: | --- |
+| `rhbk-demo-operators` | -10 | OperatorGroup limitado a `rhbk-demo` |
+| `rhbk-demo-operators` | 0 | Subscription RHBK no canal `stable-v26.4` |
+| `rhbk-demo-workloads` | -10 | Service de HTTPS com certificado da service CA do OpenShift, PostgreSQL e seu Service |
+| `rhbk-demo-workloads` | 0 | Keycloak com conexão ao banco e TLS interno |
+| `rhbk-demo-workloads` | 10 | Route com TLS reencrypt e redirecionamento de HTTP para HTTPS |
+
+As waves ordenam recursos dentro de cada Application. Entre as duas, o script verifica o CSV no namespace da demo, o CRD estabelecido e o rollout do operador. Isso também cobre clusters que já têm o CRD disponível. O bootstrap gera a senha de banco diretamente no Secret `rhbk-database` na primeira execução e a reutiliza nas próximas. O operador gera a credencial administrativa inicial. Mantenha o Secret do banco e o volume juntos durante a vida do ambiente.
+
+Se o PVC `data-postgresql-0` existir e o Secret `rhbk-database` estiver ausente, o script interrompe a execução. Restaure o Secret correspondente ao volume antes de repetir o deploy.
+
+Ambas as Applications usam `prune` e `selfHeal`. Publique alterações nos charts na branch `main` para reconciliar o ambiente. Mudanças em `deploy.sh` e `gitops/bootstrap/` exigem executar o script novamente. O manifesto `gitops.yaml` só é aplicado na instalação inicial do GitOps. A variável `DEPLOY_TIMEOUT_SECONDS` ajusta o tempo máximo de cada espera, com valor padrão de 900 segundos.
+
+## Validar e acessar
+
+```bash
+oc get applications.argoproj.io -n openshift-gitops
+oc get subscriptions.operators.coreos.com,csv,pods,pvc,route -n rhbk-demo
+oc get keycloaks.k8s.keycloak.org rhbk -n rhbk-demo
+./tests/smoke/discovery.sh
+```
+
+Espere as duas Applications em `Synced` e `Healthy`, o CSV do RHBK em `Succeeded` e o Keycloak em `Ready`. O teste confere certificado HTTPS, issuer e endpoints OIDC públicos. Para abrir o console administrativo, use a URL impressa ao final e consulte o Secret `rhbk-initial-admin` no namespace da demo pelo console do OpenShift. Mantenha o conteúdo das credenciais fora de logs, gravações e commits.
+
+Durante a instalação, a Subscription pode indicar `InstallPlanPending` por alguns minutos após o InstallPlan chegar a `Complete`. Para investigar uma sincronização, consulte as condições da Application e os eventos de instalação.
+
+```bash
+oc describe applications.argoproj.io rhbk-demo-operators -n openshift-gitops
+oc describe applications.argoproj.io rhbk-demo-workloads -n openshift-gitops
+oc get installplan -n rhbk-demo
+oc get events -n rhbk-demo --sort-by=.lastTimestamp
+oc get events -n openshift-gitops-operator --sort-by=.lastTimestamp
+```
+
+## Validar uma alteração local
+
+```bash
+bash -n deploy.sh
+bash -n tests/smoke/discovery.sh
+helm lint gitops/operators
+helm lint gitops/workloads --set-string ingressDomain=apps.example.test
+helm template rhbk-demo-operators gitops/operators -n rhbk-demo
+helm template rhbk-demo-workloads gitops/workloads -n rhbk-demo --set-string ingressDomain=apps.example.test
+```
+
+Consulte [AGENTS.md](AGENTS.md) para a organização do monorepo e os critérios de validação das próximas fases.

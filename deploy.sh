@@ -81,7 +81,13 @@ oc wait --for=condition=Established crd/keycloaks.k8s.keycloak.org --timeout="${
 oc rollout status deployment/rhbk-operator -n "$namespace" --timeout="${timeout}s"
 
 # Generate once, without putting the password in Git, arguments or terminal output.
-if [[ -z $(oc get secret rhbk-database -n "$namespace" --ignore-not-found -o name) ]]; then
+db_secret=$(oc get secret rhbk-database -n "$namespace" --ignore-not-found -o name)
+if [[ -z $db_secret ]]; then
+    db_claim=$(oc get pvc data-postgresql-0 -n "$namespace" --ignore-not-found -o name)
+    if [[ -n $db_claim ]]; then
+        echo "Existing database volume found. Restore Secret rhbk-database before retrying." >&2
+        exit 1
+    fi
     openssl rand -hex 32 | tr -d '\n' |
         oc create secret generic rhbk-database -n "$namespace" \
             --from-literal=POSTGRESQL_USER=keycloak \

@@ -69,7 +69,7 @@ async function callback(req, res, url) {
     })
   } catch (error) {
     if (error instanceof oidc.AuthorizationResponseError &&
-        ['access_denied', 'invalid_scope', 'interaction_required'].includes(error.error)) return denySwitch()
+        ['access_denied', 'invalid_scope', 'interaction_required', 'login_required'].includes(error.error)) return denySwitch()
     throw error
   }
   const profile = tokens.claims()

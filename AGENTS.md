@@ -8,6 +8,7 @@ Este monorepo mantém um laboratório reutilizável de Red Hat build of Keycloak
 - `gitops/bootstrap/` guarda os recursos iniciais do OpenShift GitOps, namespace da demo, RBAC e definição das Applications.
 - `gitops/operators/` e `gitops/workloads/` são charts Helm reconciliados pelo Argo CD. O primeiro instala o operador do Keycloak. O segundo descreve a instância, o PostgreSQL e a exposição HTTPS.
 - `apps/` é o chart dos módulos. Mantenha o código compartilhado em `apps/web/`, o provisionamento em `apps/provision/` e os manifests em `apps/templates/`. Registre o roteiro de cada cenário em `docs/`.
+- Abra cada roteiro com um briefing curto, em linguagem de quem nunca trabalhou com planos de saúde. Diga quem está usando o sistema, para quem trabalha, o que acabou de acontecer e o que a pessoa precisa fazer. Ligue a cena ao Guia 0 e mantenha os exemplos coerentes com a tela.
 - `tests/smoke/` concentra as verificações pós-deploy. Mantenha o README coerente com a fase implementada.
 
 ## Fluxo de trabalho

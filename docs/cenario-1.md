@@ -1,7 +1,18 @@
 # Cenário 1 · Entrar com a conta da operadora e abrir dois módulos
 
 **Tempo de palco · 5 minutos**
-Marina atende solicitações de uma operadora de saúde. Para consultar a fila de guias, ela entra no Painel com a conta que já usa na Operadora Vale. O Portal reconhece a sessão quando ela muda de módulo.
+
+## Briefing · De quem é a conta que vamos usar?
+
+**Joana** tem um plano de saúde. A **Vale** é a operadora, a organização que oferece esse plano e responde pela cobertura prevista no contrato. A **Clínica Rosa** é o prestador, o lugar onde Joana quer fazer um exame.
+
+Na nossa história, o exame precisa de autorização prévia. **Lia**, da recepção da clínica, já enviou o pedido à Vale. O registro eletrônico desse pedido é uma **guia**. Na tela, ele aparece como `GUIA-DEMO-101`, com o status **Recebida**. O pedido chegou à Vale e ainda aguarda análise. Joana e o exame são o contexto narrado. A fila mostra apenas número, prestador e situação.
+
+**Você vai entrar como Marina Silva, funcionária da Vale.** Ela começa no Painel da Operadora, a página de entrada da equipe, e abre o Portal de Guias para localizar o pedido. A Vale confirma quem é Marina uma vez e o segundo módulo aproveita a sessão. A decisão sobre o exame cabe à operadora em outra etapa.
+
+> “A Clínica Rosa acabou de pedir autorização para um exame da Joana. Vamos acompanhar a Marina, que trabalha na operadora, enquanto ela procura esse pedido em outro sistema. Quantas vezes ela vai precisar se identificar?”
+
+[Conheça os personagens e o caminho da guia no Guia 0](guia-0.html)
 
 ## Antes da reunião
 

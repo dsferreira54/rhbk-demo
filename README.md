@@ -1,5 +1,7 @@
 # Red Hat build of Keycloak no OpenShift
 
+Para conhecer a história da demonstração, abra o [Guia 0](docs/guia-0.html) no navegador após clonar o repositório. Acompanhe Joana da recepção da clínica até a fila de trabalho da operadora. O guia funciona localmente antes de instalar o ambiente.
+
 Laboratório GitOps para clusters descartáveis. O [cenário 1](docs/cenario-1.md) demonstra brokering OIDC e SSO entre o Painel da Operadora e o Portal de Guias. Após o deploy, abra `docs/cenario-1.local.md` para seguir o roteiro com os links do cluster e as credenciais públicas de demonstração.
 
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.

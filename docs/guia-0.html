@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guia 0 · Da carteirinha à fila de guias</title>
+<style>
+:root{--ink:#17353b;--green:#006460;--paper:#fcfaf4;--line:#d9ded5;--rose:#9b4232;--mint:#dfefe8}
+*{box-sizing:border-box}
+html{scroll-padding-top:18px}
+body{background:var(--paper);color:var(--ink);margin:0;font:17px/1.6 system-ui,sans-serif}
+a{color:var(--green);text-underline-offset:4px}
+a:hover{color:var(--rose)}
+header,main,footer{max-width:1150px;padding:0 32px;margin:auto}
+header,nav,footer{display:flex;align-items:center;justify-content:space-between;gap:22px}
+header{padding-block:22px;border-bottom:1px solid var(--line)}
+nav{font-size:14px;font-weight:600;flex-wrap:wrap}
+nav a{text-decoration:none}
+.label,dt{font:bold 12px/1.5 system-ui;text-transform:uppercase;letter-spacing:.11em;color:var(--green)}
+h1,h2,h3,p,figure{margin:0}
+h1,h2{font-family:Georgia,serif;letter-spacing:-.042em;font-weight:500;line-height:1.08;text-wrap:balance}
+h1{font-size:clamp(40px,5.5vw,74px);margin:38px 0 16px}
+h2{font-size:clamp(32px,4vw,46px);margin:8px 0 22px}
+h3{font-size:20px;line-height:1.3;letter-spacing:-.02em;margin-bottom:7px}
+p+p{margin-top:14px}
+.lead{font-size:clamp(18px,2vw,22px);max-width:920px;line-height:1.5}
+figure{margin:28px 0 0}
+img{width:100%;display:block;border-radius:20px}
+figcaption,.three,.two{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+figcaption{padding:16px 5px 0;font-size:16px}
+figcaption b{display:block;font-size:19px;margin-bottom:3px}
+figcaption div:nth-child(2) b{color:var(--rose)}
+figcaption div:last-child b{color:var(--green)}
+section{border-top:1px solid var(--line);margin-top:44px;padding-top:40px}
+.two{grid-template-columns:1fr 1fr;gap:40px;align-items:start}
+.pass{background:linear-gradient(125deg,#064b51,#147673);border-radius:20px;color:white;padding:26px 30px;position:relative;overflow:hidden;box-shadow:0 12px 24px #25494315}
+.pass:after{content:"";width:270px;height:270px;border:36px solid #a9e6ce17;position:absolute;right:-140px;bottom:-166px;border-radius:50%}
+.pass .label,.pass dt{color:#b4eedf}
+.pass h3{font:36px Georgia;margin:0}
+.pass dl{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin:30px 0 0}
+dd{margin:0;font-weight:650}
+.note,blockquote{border-left:4px solid #d3912d;padding:18px 24px;background:#fcf0d6;margin:24px 0 0;border-radius:0 12px 12px 0}
+blockquote{font:24px/1.45 Georgia;background:var(--mint);border-color:var(--green)}
+.path{list-style:none;counter-reset:journey;padding:0;margin:18px 0}
+.path li{position:relative;padding:0 0 22px 50px;counter-increment:journey}
+.path li:before{content:counter(journey);background:var(--green);color:white;border-radius:50%;width:34px;height:34px;text-align:center;line-height:34px;position:absolute;left:0;font-weight:600}
+.path li:not(:last-child):after{content:"";position:absolute;top:34px;bottom:0;left:16px;border-left:2px solid #c0dcd4}
+.path li:last-child{padding-bottom:0}
+.path b{display:block}
+.report{border:1px solid #d7e2dc;border-radius:16px;background:#fff;overflow:hidden}
+.report h3{padding:20px 20px 0}
+table{width:100%;border-collapse:collapse;font-size:15px;text-align:left}
+td,th{padding:13px 16px;border-bottom:1px solid #e2e8e5}
+th{color:#465d63}
+td:first-child{font-weight:650}
+tbody tr:first-child{background:#eff8f3}
+.report p{padding:16px 20px;font-size:15px}
+.report small{display:block;padding:0 20px 16px}
+small,.sources{font-size:14px;color:#4d6567}
+.three{margin-top:22px}
+.three div{padding-top:16px;border-top:3px solid #eca655}
+.three div:nth-child(2){border-color:#d78170}
+.three div:nth-child(3){border-color:#0b8177}
+details{border-bottom:1px solid var(--line);padding:16px 0}
+summary{font-weight:700;cursor:pointer;color:var(--green)}
+details p{padding:8px 0 0}
+details[open] summary{color:var(--rose)}
+.quiz{background:var(--mint);border:0;border-radius:20px;padding:28px}
+.quiz h3{margin-top:18px}
+.choices{display:flex;gap:10px;flex-wrap:wrap;margin-top:15px}
+button,.next{cursor:pointer;background:white;padding:11px 19px;font-weight:650;font-size:16px;color:var(--green);border:1px solid var(--green);border-radius:9px}
+button:hover,button[aria-pressed=true],.next{background:var(--green);color:white}
+.next{display:inline-block;text-decoration:none}
+.next:hover{background:#174046;color:white}
+output{display:block;margin-top:10px;font-weight:550}
+.sources a{margin-right:12px}
+footer{padding-block:32px}
+@media(max-width:850px){
+ header,footer{align-items:start;flex-direction:column;gap:12px}
+ nav{gap:9px 16px}
+ header,main,footer{padding-inline:18px}
+ .two,.three,figcaption{grid-template-columns:1fr;gap:18px}
+ .two>*{min-width:0}
+ figcaption b{display:inline;margin-right:5px}
+ h1{margin-top:24px}
+ section{margin-top:30px;padding-top:24px}
+ .pass,.quiz{padding:20px}
+ .pass dl{gap:14px}
+ td,th{padding:10px 6px;font-size:13px;overflow-wrap:anywhere}
+ .pass dt{font-size:11px}
+ .report h3{font-size:18px}
+}
+@media print{nav,button,.quiz,footer{display:none}body{font-size:11pt}section{margin-top:16px;padding-top:12px}figure,.two,.three,blockquote,details{break-inside:avoid}*{print-color-adjust:exact}}
+</style>
+</head>
+<body>
+<header>
+  <span class="label">Guia 0 &nbsp; / &nbsp; Planos de saúde</span>
+  <nav aria-label="Neste guia"><a href="#plano">O plano</a><a href="#guia">A guia</a><a href="#sistemas">O software</a><a href="#pessoas">As pessoas</a><a href="#palco">A abertura</a></nav>
+</header>
+<main>
+<h1>Da carteirinha à fila de guias</h1>
+<p class="lead">Joana precisa fazer um exame. Como o pedido dela vai parar na tela de Marina, uma funcionária que trabalha em outro lugar? Acompanhe a história de um único pedido.</p>
+<figure>
+  <img src="joana-lia-marina.png" width="2172" height="724" style="height:auto" alt="Da esquerda para a direita, Joana mostra a carteirinha, Lia registra o pedido na clínica e Marina consulta uma fila no computador da operadora.">
+  <figcaption>
+    <div><b>Joana · beneficiária</b>Tem direito a usar o plano. Quando procura atendimento, ela é a paciente.</div>
+    <div><b>Lia · recepcionista</b>Trabalha na Clínica Rosa, o <strong>prestador</strong> que vai realizar o exame.</div>
+    <div><b>Marina · atendente</b>Trabalha na Vale, a <strong>operadora</strong> que oferece o plano e responde pela cobertura contratada.</div>
+  </figcaption>
+</figure>
+<section id="plano">
+  <div class="label">A carteirinha de Joana</div>
+  <h2>A operadora é o próprio plano?</h2>
+  <div class="two">
+    <div>
+      <p>Quando Joana diz “meu plano é da Vale”, ela está dando o nome da <strong>organização</strong> que oferece o plano. Uma operadora pode ser uma empresa ou uma cooperativa e oferecer vários planos de saúde.</p>
+      <p>O <strong>plano</strong> é o produto contratado. Vamos chamar o de Joana de <strong>Essencial</strong>. O contrato e as regras aplicáveis definem o que está coberto, onde ela pode ser atendida e em quais condições.</p>
+      <p>A Vale também poderia oferecer o plano Amplo, com mais hospitais. Duas pessoas com carteirinha da Vale podem ter redes de atendimento diferentes.</p>
+    </div>
+    <div>
+      <div class="pass" aria-label="Exemplo de carteirinha fictícia">
+        <div class="label">Operadora</div><h3>Vale</h3>
+        <dl><div><dt>Beneficiária</dt><dd>Joana</dd></div><div><dt>Plano</dt><dd>Essencial</dd></div>
+        <div><dt>Contratante</dt><dd>Empresa Ipê</dd></div><div><dt>Modalidade</dt><dd>Empresarial</dd></div></dl>
+      </div>
+      <p style="margin-top:20px"><small>Exemplo inventado para a história. A empresa onde Joana trabalha contratou o plano para a equipe. Ela é a <strong>contratante</strong>. Em um plano individual, a própria pessoa pode contratar diretamente.</small></p>
+    </div>
+  </div>
+  <p class="note"><strong>O que significa “aceita meu plano”?</strong> Joana quer saber se a clínica atende pelo Essencial para aquele serviço. O conjunto de clínicas, laboratórios, hospitais e profissionais disponíveis pelo plano forma a <strong>rede de atendimento</strong>.</p>
+</section>
+<section id="guia">
+  <div class="label">O caminho do pedido</div>
+  <h2>O que é uma guia?</h2>
+  <p class="lead">É um registro usado para trocar informações sobre um atendimento. Há guias para finalidades diferentes, inclusive cobrança. A nossa registra uma solicitação de autorização para um exame.</p>
+  <div class="two" style="margin-top:24px">
+    <ol class="path">
+      <li><b>A médica pede um exame.</b>Joana leva o pedido médico e a carteirinha à Clínica Rosa. Neste exemplo, o exame exige autorização prévia.</li>
+      <li><b>Lia registra a solicitação.</b>Ela confere o vínculo de Joana com o plano e envia os dados à Vale. Vamos acompanhar esse registro pelo número <strong>101</strong>.</li>
+      <li><b>Marina procura a guia na fila.</b>Aqui começa a demonstração. Marina entra no Painel e abre o Portal para verificar se o pedido chegou.</li>
+      <li><b>A equipe da Vale analisa o pedido.</b>A clínica acompanha a resposta. Na nossa história, depois da aprovação, realiza o exame e envia a cobrança.</li>
+    </ol>
+    <div>
+      <div class="report">
+        <h3>Fila de atendimento</h3>
+        <small>Operadora Vale · Visão de Marina</small>
+        <table aria-label="Fila de guias da demonstração"><thead><tr><th>Guia</th><th>Prestador</th><th>Status</th></tr></thead>
+          <tbody><tr><td>GUIA-DEMO-101</td><td>Clínica Rosa</td><td>Recebida</td></tr>
+          <tr><td>GUIA-DEMO-102</td><td>Clínica Íris</td><td>Em análise</td></tr>
+          <tr><td>GUIA-DEMO-103</td><td>Clínica Rosa</td><td>Revisão pendente</td></tr></tbody>
+        </table>
+        <p><strong>Leia a primeira linha em voz alta.</strong> “A Vale recebeu da Clínica Rosa o pedido 101.” A aprovação ainda está em aberto. As outras linhas representam pedidos distintos.</p>
+      </div>
+      <p style="margin-top:14px"><small>Joana e o exame dão contexto à apresentação. A tela do laboratório usa dados fictícios e mostra só as três colunas acima.</small></p>
+    </div>
+  </div>
+  <details><summary>Quem paga a quem nessa história?</summary>
+    <p>A Empresa Ipê paga a mensalidade à Vale. Neste exemplo, a empresa banca todo o valor. Após o atendimento, a Clínica Rosa cobra da Vale o serviço realizado. A Vale confere a conta e paga o valor devido conforme o acordo com a clínica.</p>
+    <p>Outros contratos podem prever participação da pessoa na mensalidade ou uma cobrança quando usa um serviço, chamada coparticipação. Esse detalhe depende do contrato.</p>
+  </details>
+  <details><summary>Por que Joana precisa da carteirinha se já tem um pedido médico?</summary>
+    <p>O pedido da médica indica o exame solicitado. A carteirinha ajuda a identificar Joana e o plano dela. A clínica usa essas informações para conferir se o vínculo está ativo e encaminhar a solicitação à operadora certa.</p>
+  </details>
+  <details><summary>O que é uma glosa?</summary>
+    <p>Imagine que a clínica cobrou duas vezes o mesmo item. Ao conferir a conta, a operadora pode recusar o pagamento da parcela duplicada. Essa recusa total ou parcial da cobrança é uma glosa. Ela acontece na etapa de cobrança.</p>
+  </details>
+</section>
+<section id="sistemas">
+  <div class="label">Nos bastidores</div>
+  <h2>Quem fornece os sistemas?</h2>
+  <p class="lead">Imagine uma empresa de tecnologia que desenvolve o software usado pela Vale. Ela pode vender o mesmo sistema para outra operadora, a Serra. Cada operadora tem sua equipe, suas contas e seus pedidos.</p>
+  <div class="three">
+    <div><h3>Painel da Operadora</h3>É a página inicial de trabalho de Marina. Mostra quem entrou, em qual operadora está trabalhando e qual módulo pode abrir.</div>
+    <div><h3>Portal de Guias</h3>É a aplicação onde Marina consulta as solicitações recebidas. É aqui que ela encontra a guia 101.</div>
+    <div><h3>Sistema de gestão</h3>Também chamado de ERP, reúne funções como cadastro, atendimento e faturamento. Os dois módulos da demo representam uma pequena parte desse universo.</div>
+  </div>
+  <p class="note"><strong>Por que a fornecedora se interessa por login?</strong> Ao lançar um novo módulo, ela quer conectá-lo às contas que cada operadora já administra. Se a Serra também contratar o produto, a equipe precisa distinguir as pessoas e as solicitações de cada cliente.</p>
+</section>
+<!-- contexto do apresentador -->
+<section id="pessoas">
+  <div class="label">Elenco da demonstração</div>
+  <h2>De que lado da tela estou?</h2>
+  <p>Na primeira cena, você interpreta Marina. Quem está do outro lado do balcão ajuda a entender por que ela precisa do sistema. Abra os grupos abaixo para conhecer os demais personagens do roteiro.</p>
+  <details open><summary>Agora · Marina e Ana, na Operadora Vale</summary>
+    <p><strong>Marina Silva</strong> procura a guia 101 usando a conta corporativa da Vale. <strong>Ana Silva</strong> é uma alternativa para ensaiar o acesso aos dois módulos com uma conta criada diretamente na plataforma. O login principal da apresentação é o de Marina.</p>
+  </details>
+  <details><summary>Na clínica · Lia e Leo, cada um com sua fila</summary>
+    <p><strong>Lia</strong> atende na Clínica Rosa. <strong>Leo</strong> atende na Clínica Íris, que enviou a guia 102. Os dois exercem a mesma função em estabelecimentos diferentes. Quando mostrarmos acesso por clínica, a pergunta será se Lia consegue consultar a guia de Leo.</p>
+  </details>
+  <details><summary>Nas duas operadoras · Sofia, a analista</summary>
+    <p>A <strong>Serra</strong> é outra operadora que usa a mesma plataforma. No roteiro, a Clínica Sol envia a guia 201 à Serra. <strong>Sofia</strong> começa com acesso à Vale e precisa de um vínculo adicional para trabalhar em nome da Serra. A guia 201 pertence à outra fila.</p>
+  </details>
+  <details><summary>Na revisão · Rafa, o auditor</summary>
+    <p><strong>Rafa</strong> precisa confirmar uma revisão da guia 103. É uma tarefa mais sensível que consultar a fila. A cena explora em que momento vale pedir uma segunda prova de identidade.</p>
+  </details>
+  <details><summary>Entre sistemas · o integrador da Vale</summary>
+    <p>Imagine um programa que pergunta periodicamente se a situação de uma guia mudou. Ele precisa se identificar como programa e ter permissão para consultar o status. Usar a conta pessoal de Marina atribuiria as consultas a ela.</p>
+  </details>
+  <p style="margin-top:16px"><small>O cenário 1 implementa os acessos de Marina e Ana. Os demais papéis ajudam a entender as próximas histórias.</small></p>
+</section>
+<section>
+  <div class="label">A relação com o Keycloak</div>
+  <h2>“Autorizar” pode significar duas coisas</h2>
+  <div class="two">
+    <div><h3>Marina pode consultar a fila?</h3><p>É uma decisão de <strong>acesso ao sistema</strong>. A Vale confirma quem é Marina. O Keycloak da plataforma repassa sua identidade e seu papel. O Portal verifica esses dados antes de exibir a fila.</p></div>
+    <div><h3>O exame de Joana foi autorizado?</h3><p>É uma decisão sobre <strong>o atendimento</strong>. A operadora avalia a solicitação segundo o contrato e as regras aplicáveis. Marina pode estar com a fila aberta enquanto o exame ainda aguarda decisão.</p></div>
+  </div>
+  <details><summary>O que acontece entre os dois cliques de Marina?</summary>
+    <p><strong>Primeiro clique.</strong> Marina escolhe entrar com a Vale. O Keycloak da plataforma encaminha o navegador para o serviço de login da Vale, chamado provedor de identidade. A Vale valida a senha e devolve a confirmação. Essa intermediação se chama <em>identity brokering</em>.</p>
+    <p><strong>Segundo clique.</strong> Ao abrir o Portal, o navegador apresenta ao Keycloak a sessão já iniciada. O Portal recebe sua própria confirmação e abre uma sessão para Marina. É o login único, também chamado de <strong>SSO</strong>.</p>
+    <p>No laboratório, uma instalação do Keycloak contém duas áreas de identidade, chamadas <em>realms</em>. Uma representa a Vale e a outra representa a plataforma de software.</p>
+  </details>
+</section>
+<section class="quiz" aria-labelledby="quiz-title">
+  <h2 id="quiz-title">Ensaie antes de apresentar</h2>
+  <h3>O Portal mostra “Recebida” na guia 101. O que Marina pode afirmar?</h3>
+  <div class="choices"><button type="button">O exame foi aprovado</button><button type="button">A Vale recebeu o pedido</button><button type="button">A clínica já recebeu o pagamento</button></div>
+  <output aria-live="polite"></output>
+</section>
+<section id="palco">
+  <div class="label">Para falar em 30 segundos</div>
+  <h2>Como abrir o cenário 1</h2>
+  <blockquote>“Joana precisa fazer um exame. A Clínica Rosa já enviou o pedido para a Vale, a operadora do plano dela. Vamos acompanhar Marina, que trabalha na Vale e precisa localizar esse pedido. Ela vai entrar com a conta que usa no trabalho e abrir dois sistemas. Reparem em quantas vezes ela vai precisar digitar a senha.”</blockquote>
+  <p style="margin-top:24px">Ao chegar à fila, aponte a primeira linha. “Aqui está a guia 101. O pedido chegou. A Marina já consegue acompanhá-lo.”</p>
+</section>
+<section class="sources">
+  <h3>Para consultar depois</h3>
+  <p>A Agência Nacional de Saúde Suplementar (ANS) regula o setor de planos de saúde no Brasil. Os nomes, a carteirinha e o caminho da guia são exemplos didáticos. Os procedimentos variam conforme o plano, o prestador e o tipo de atendimento.</p>
+  <p><a href="https://www.gov.br/ans/pt-br/assuntos/contratacao-e-troca-de-plano/dicas-de-como-escolher-um-plano-de-saude-1/saiba-antes-de-contratar-um-plano">ANS · Como escolher um plano</a>
+  <a href="https://www.gov.br/ans/pt-br/assuntos/contratante/painel-dos-contratantes">ANS · Planos coletivos</a>
+  <a href="https://www.gov.br/ans/pt-br/assuntos/prestadores/padrao-para-troca-de-informacao-de-saude-suplementar-2013-tiss/">ANS · Troca de informações entre prestadores e operadoras</a></p>
+</section>
+</main>
+<footer><a href="#">Voltar ao início</a><a class="next" href="cenario-1.md">Abrir o roteiro do cenário 1 →</a></footer>
+<script>
+const replies = [
+  'A aprovação ainda pode acontecer. Recebida indica que a solicitação entrou na fila.',
+  'Isso mesmo. A guia chegou à operadora e aguarda análise.',
+  'O pagamento vem depois do atendimento e da conferência da cobrança. Esta guia registra o pedido inicial.'
+]
+const choices = document.querySelectorAll('.choices button')
+choices.forEach((button, i) => button.addEventListener('click', () => {
+  choices.forEach(choice => choice.setAttribute('aria-pressed', String(choice === button)))
+  document.querySelector('output').textContent = replies[i]
+}))
+</script>
+</body>
+</html>

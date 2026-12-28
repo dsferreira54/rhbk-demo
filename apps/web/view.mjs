@@ -1,4 +1,5 @@
 import { operators } from './organizations.mjs'
+import { examples } from './guides.mjs'
 
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const icons = {
@@ -24,7 +25,7 @@ function login() {
         <a class="button" href="/login" aria-describedby="vale-login">${icon('lock')} Entrar com a Operadora Vale ${icon('arrow')}</a>
       </div>
       <div class="access">
-        <strong id="local-login">Sofia, Bia e Ana · Plataforma de Saúde</strong>
+        <strong id="local-login">Sofia, Bia, Ana, Lia e Leo · Plataforma de Saúde</strong>
         <a class="button local" href="/login?local" aria-describedby="local-login">${icon('lock')} Entrar com conta local ${icon('arrow')}</a>
       </div>
       <form method="post" action="/logout"><button class="reset">Encerrar sessão anterior</button></form>
@@ -58,19 +59,32 @@ function panel(domain, session) {
     </section>`
 }
 
-function queue(operator) {
-  const entries = operator.id === 'OP-02' ? [['201','Clínica Sol','Recebida','blue']] : [
-    ['101','Clínica Rosa','Recebida','blue'],
-    ['102','Clínica Íris','Em análise','green'],
-    ['103','Clínica Rosa','Revisão pendente','gold']
-  ]
-  return `<h1>Fila de atendimento</h1><p>${operator.name} · ${entries.length} ${entries.length === 1 ? 'guia' : 'guias'} na fila interna</p>
+function queue(session, entries) {
+  const { operator, role } = session
+  return `<h1>Fila de atendimento</h1><p>${operator.name} · ${entries.length} ${entries.length === 1 ? 'guia disponível' : 'guias disponíveis'}</p>
   <section class="card queue"><table>
     <thead><tr><th>Guia</th><th>Prestador</th><th>Status</th></tr></thead>
-    <tbody>${entries.map(([id, clinic, status, color]) => `<tr>
-      <td>GUIA-DEMO-${id}</td><td>${clinic}</td><td><span class="tag ${color}">${status}</span></td>
+    <tbody>${entries.map(({id, label, status, color}) => `<tr>
+      <td><a href="/guias/${id}">GUIA-DEMO-${id}</a></td><td>${label}</td><td><span class="tag ${color}">${status}</span></td>
     </tr>`).join('')}</tbody>
-  </table></section>`
+  </table></section>
+  ${role === 'prestador' ? `<section class="card copy rehearsal">
+    <h2>Verificação de permissões</h2>
+    <p>Consulte as guias fictícias do ensaio com a mesma conta.</p>
+    <nav aria-label="Guias do ensaio">${examples.map(id => `<a class="button local" href="/guias/${id}">Consultar ${id}</a>`).join('')}</nav>
+  </section>` : ''}`
+}
+
+function guideDetail({ guide, diagnostic }) {
+  return `<section class="card copy">
+    ${guide ? `<h1>GUIA-DEMO-${guide.id}</h1><p>${guide.label} · ${guide.status}</p>` :
+      '<h1>Guia indisponível</h1><p>Esta consulta não retornou dados.</p>'}
+    <a class="button" href="/">Voltar à fila ${icon('arrow')}</a>
+  </section>
+  ${diagnostic ? `<details class="card">
+    <summary>Diagnóstico do ensaio</summary>
+    <p>Consulta ${diagnostic.id} · papel prestador · ${guide ? 'HTTP 200' : 'HTTP 404'} · ${diagnostic.decision}</p>
+  </details>` : ''}`
 }
 
 function identity(session) {
@@ -80,13 +94,13 @@ function identity(session) {
       'Cliente OIDC': session.client, 'Organização': session.operator.alias,
       'ID interno': session.operator.id, 'Escopo solicitado': 'organization:' + session.operator.alias,
       'Sessão SSO': session.sso, 'Sessão da aplicação': session.app,
-      'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': 'operacao-interna'
+      'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': session.role
     }).map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     <p>Os códigos de sessão são resumos para comparação.</p>
   </details>`
 }
 
-export function render({ session, portal, error, domain }) {
+export function render({ session, portal, error, domain, guidePage }) {
   const title = portal ? 'Portal de Guias' : 'Painel da Operadora'
   let body
   if (error) {
@@ -94,7 +108,7 @@ export function render({ session, portal, error, domain }) {
       <p>Não foi possível validar a sessão. Abra o Painel e entre novamente.</p>
       <a class="button" href="https://painel-operadora.${domain}/">Voltar ao Painel ${icon('arrow')}</a></section>`
   } else if (session) {
-    body = (portal ? queue(session.operator) : panel(domain, session)) + identity(session)
+    body = (portal ? (guidePage.entries ? queue(session, guidePage.entries) : guideDetail(guidePage)) : panel(domain, session)) + identity(session)
   } else body = login()
   return `<!doctype html>
     <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

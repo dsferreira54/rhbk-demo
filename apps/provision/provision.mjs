@@ -75,6 +75,8 @@ const roles = `/${platform}/clients/${resource.id}/roles`
 const role = 'operacao-interna'
 if (!(await api(roles)).some(r => r.name === role)) await api(roles, 'POST', { name: role })
 const operation = await api(`${roles}/${role}`)
+if (!(await api(roles)).some(r => r.name === 'prestador')) await api(roles, 'POST', { name: 'prestador' })
+const providerRole = await api(roles + '/prestador')
 
 for (const clientId of ['painel-operadora', 'portal-guias']) {
   const origin = `https://${clientId}.${DOMAIN}`
@@ -126,6 +128,9 @@ const local = await ensureUser(platform, 'ensaio', 'Ana', 'Ensaio!2026')
 if (!process.env.SOFIA_PASSWORD || !process.env.BIA_PASSWORD) throw Error('Credenciais das analistas ausentes')
 const sofia = await ensureUser(platform, 'sofia', 'Sofia', process.env.SOFIA_PASSWORD)
 const bia = await ensureUser(platform, 'bia', 'Bia', process.env.BIA_PASSWORD)
+if (!process.env.LIA_PASSWORD || !process.env.LEO_PASSWORD) throw Error('Credenciais dos prestadores ausentes')
+const lia = await ensureUser(platform, 'lia', 'Lia', process.env.LIA_PASSWORD)
+const leo = await ensureUser(platform, 'leo', 'Leo', process.env.LEO_PASSWORD)
 const links = `/${platform}/users/${linked.id}/federated-identity`
 if (!(await api(links)).some(link => link.identityProvider === 'vale' && link.userId === marina.id)) {
   await api(`${links}/vale`, 'POST', { identityProvider: 'vale', userId: marina.id, userName: marina.username })
@@ -136,9 +141,12 @@ async function ensureMember(org, user) {
 }
 // Sofia's optional Serra membership is managed by the presenter, even across subsequent syncs.
 await ensureMember(serra, bia)
-for (const user of [linked, local, sofia, bia]) {
+for (const [user, assigned] of [
+  ...[linked, local, sofia, bia].map(user => [user, operation]),
+  [lia, providerRole], [leo, providerRole]
+]) {
   await ensureMember(vale, user)
   const mapping = `/${platform}/users/${user.id}/role-mappings/clients/${resource.id}`
-  if (!(await api(mapping)).some(r => r.id === operation.id)) await api(mapping, 'POST', [operation])
+  if (!(await api(mapping)).some(r => r.id === assigned.id)) await api(mapping, 'POST', [assigned])
 }
 console.log('Identidades, organização e clientes configurados.')

@@ -9,3 +9,4 @@ kubeconfig*
 node_modules/
 docs/*.local.md
 docs/.cenario-2.*
+docs/.cenario-3.*

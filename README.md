@@ -6,6 +6,8 @@ Laboratório GitOps para clusters descartáveis. O [cenário 1](docs/cenario-1.m
 
 O [cenário 2](docs/cenario-2.md) mostra como conceder uma segunda organização a Sofia pelo Console do Keycloak. O deploy gera `docs/cenario-2.local.md` com links e senhas locais das analistas. O arquivo fica fora do Git. Em instalações da primeira versão, execute `./deploy.sh` para criar o Secret `rhbk-analistas` necessário ao Job.
 
+O [cenário 3](docs/cenario-3.md) mostra duas clínicas com o mesmo papel e acesso a guias diferentes. Execute `./deploy.sh` para gerar o Secret `rhbk-prestadores` e abra `docs/cenario-3.local.md` para ensaiar com os links e as senhas do cluster. Use `node tests/smoke/guides.cjs` para verificar os dois perfis no Chrome.
+
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
 ## Trocar de conta e repetir a demonstração

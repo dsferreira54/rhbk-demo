@@ -1,0 +1,30 @@
+export const guides = [
+  { id: '101', operator: 'vale', clinic: 'rosa', label: 'Clínica Rosa', status: 'Recebida', color: 'blue' },
+  { id: '102', operator: 'vale', clinic: 'iris', label: 'Clínica Íris', status: 'Em análise', color: 'green' },
+  { id: '103', operator: 'vale', clinic: 'rosa', label: 'Clínica Rosa', status: 'Revisão pendente', color: 'gold' },
+  { id: '201', operator: 'serra', clinic: 'sol', label: 'Clínica Sol', status: 'Recebida', color: 'blue' }
+]
+
+// Synthetic relationships for the fixed, administrator-managed demo accounts.
+// A production relationship store should key on issuer and immutable subject.
+const clinics = new Map([['lia', 'rosa'], ['leo', 'iris']])
+export const examples = ['101', '102', '201']
+
+export function guideRole(payload) {
+  const roles = payload.resource_access?.['guias-api']?.roles
+  if (roles?.includes('prestador')) return 'prestador'
+  if (roles?.includes('operacao-interna')) return 'operacao-interna'
+  return null
+}
+
+export function decideGuide(actor, guide) {
+  if (!actor.role) return 'papel insuficiente'
+  if (!guide) return 'guia desconhecida'
+  if (actor.operator !== guide.operator) return 'fora da operadora'
+  if (actor.role === 'prestador' && clinics.get(actor.username) !== guide.clinic) return 'fora do vínculo com a clínica'
+  return 'permitido'
+}
+
+export function listGuides(actor) {
+  return guides.filter(guide => decideGuide(actor, guide) === 'permitido')
+}

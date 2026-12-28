@@ -5,6 +5,7 @@ import * as oidc from 'openid-client'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { render } from './view.mjs'
 import { operators, resolveOperator } from './organizations.mjs'
+import { guides, examples, guideRole, decideGuide, listGuides } from './guides.mjs'
 
 const { DOMAIN, CLIENT_ID } = process.env
 const portal = CLIENT_ID === 'portal-guias'
@@ -76,12 +77,10 @@ async function callback(req, res, url) {
     throw error
   }
   const profile = tokens.claims()
-  const { payload } = await jwtVerify(tokens.access_token, keys, {
-    issuer, audience: 'guias-api', algorithms: ['RS256'], requiredClaims: ['exp', 'sub', 'sid']
-  })
+  const payload = await verifyAccessToken(tokens.access_token)
   if (payload.typ !== 'Bearer' || payload.azp !== CLIENT_ID || payload.sub !== profile.sub || payload.sid !== profile.sid ||
       (txn.previous && current.sub !== payload.sub) ||
-      !payload.resource_access?.['guias-api']?.roles?.includes('operacao-interna')) {
+      !guideRole(payload)) {
     throw Error('access_denied')
   }
   const operator = resolveOperator(payload.organization, txn.alias)
@@ -90,10 +89,25 @@ async function callback(req, res, url) {
   sessions.delete(getCookie(req, 'session'))
   sessions.set(id, {
     firstName: profile.given_name, name: profile.name, client: CLIENT_ID, operator, sub: payload.sub,
-    sid: profile.sid, idToken: tokens.id_token,
+    sid: profile.sid, idToken: tokens.id_token, accessToken: tokens.access_token, role: guideRole(payload),
     expires: payload.exp * 1000, sso: fingerprint(payload.sid), app: fingerprint(id), issuer
   })
   redirect(res, '/', [cookie('session', id, payload.exp - Math.ceil(Date.now()/1000)), cookie('login','',0)])
+}
+
+async function verifyAccessToken(token) {
+  const { payload } = await jwtVerify(token, keys, {
+    issuer, audience: 'guias-api', algorithms: ['RS256'], requiredClaims: ['exp', 'sub', 'sid']
+  })
+  if (payload.typ !== 'Bearer' || payload.azp !== CLIENT_ID) throw Error('invalid_access_token')
+  return payload
+}
+
+async function guideActor(session) {
+  const payload = await verifyAccessToken(session.accessToken)
+  const operator = resolveOperator(payload.organization, session.operator.alias)
+  if (!operator || payload.sub !== session.sub || payload.sid !== session.sid) throw Error('invalid_guide_context')
+  return { username: payload.preferred_username, operator: operator.alias, role: guideRole(payload) }
 }
 
 function logout(req, res, session) {
@@ -145,9 +159,9 @@ createServer(async (req, res) => {
   res.setHeader('Referrer-Policy', 'same-origin')
   res.setHeader('Content-Type', 'text/plain; charset=utf-8')
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'")
-  const page = (session, error) => {
+  const page = (session, error, guidePage) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
-    res.end(render({ session, portal, error, domain: DOMAIN }))
+    res.end(render({ session, portal, error, domain: DOMAIN, guidePage }))
   }
   try {
     const url = new URL(origin + req.url)
@@ -189,13 +203,32 @@ createServer(async (req, res) => {
       }
       return await authorize(res, {alias, previous: session})
     }
+    const api = portal && /^\/api\/guias(?:\/([^/]+))?$/.exec(url.pathname)
+    const detail = portal && /^\/guias\/([^/]+)$/.exec(url.pathname)
+    if (api || detail) {
+      if (req.method !== 'GET') { res.writeHead(405, {Allow: 'GET'}); return res.end() }
+      if (!active) { res.statusCode = 401; return res.end('Entre pelo Painel') }
+      const actor = await guideActor(session)
+      const id = (api || detail)[1]
+      const guide = guides.find(item => item.id === id)
+      const decision = decideGuide(actor, guide)
+      const allowed = decision === 'permitido'
+      if (id && !allowed) res.statusCode = 404
+      if (api) {
+        res.setHeader('Content-Type', 'application/json; charset=utf-8')
+        return res.end(JSON.stringify(!id ? listGuides(actor) : allowed ? guide : { message: 'Guia indisponível' }))
+      }
+      // Presenter diagnostics are limited to the known synthetic examples.
+      const diagnostic = actor.role === 'prestador' && examples.includes(id) ? { id, decision } : null
+      return page(session, false, { guide: allowed ? guide : null, diagnostic })
+    }
     if (url.pathname !== '/') {
       res.statusCode = 404
       return res.end()
     }
     if (portal && (!active || alias)) return await authorize(res, {alias: alias ?? 'vale'})
     if (active) {
-      page(session)
+      page(session, false, portal ? { entries: listGuides(await guideActor(session)) } : undefined)
       delete session.denied
       return
     }

@@ -136,6 +136,14 @@ if [[ -z $analysts ]]; then
         openssl rand -hex 7
     } | oc create secret generic rhbk-analistas -n "$namespace" --from-env-file=/dev/stdin
 fi
+if [[ -z $(oc get secret rhbk-prestadores -n "$namespace" --ignore-not-found -o name) ]]; then
+    {
+        printf 'LIA_PASSWORD='
+        openssl rand -hex 10
+        printf 'LEO_PASSWORD='
+        openssl rand -hex 10
+    } | oc create secret generic rhbk-prestadores -n "$namespace" --from-env-file=/dev/stdin
+fi
 revision=""
 deploy_application operators
 wait_for "RHBK CSV in $namespace" operator_ready
@@ -183,4 +191,18 @@ echo "Roteiro: $PWD/docs/cenario-1.local.md"
     mv "$guide" docs/cenario-2.local.md
 )
 echo "Roteiro: $PWD/docs/cenario-2.local.md"
+(
+    umask 077
+    guide=$(mktemp docs/.cenario-3.XXXXXX)
+    trap 'rm -f "$guide"' EXIT
+    oc get secret rhbk-prestadores -n "$namespace" -o json |
+        jq -er --arg domain "$domain" --rawfile guide docs/cenario-3.md '
+            .data as $accounts | $guide |
+            gsub("INGRESS_DOMAIN"; $domain) |
+            gsub("SENHA_LIA"; ($accounts.LIA_PASSWORD | @base64d)) |
+            gsub("SENHA_LEO"; ($accounts.LEO_PASSWORD | @base64d))
+        ' > "$guide"
+    mv "$guide" docs/cenario-3.local.md
+)
+echo "Roteiro: $PWD/docs/cenario-3.local.md"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

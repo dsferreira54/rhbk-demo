@@ -7,7 +7,7 @@ const portal = `https://portal-guias.${domain}/`
 const local = process.argv.includes('--local')
 
 async function diagnostics(page, client) {
-  await page.locator('summary').click()
+  await page.getByText('Diagnóstico da sessão').click()
   const fields = await page.locator('dl div').evaluateAll(rows =>
     Object.fromEntries(rows.map(row => [row.firstChild.textContent, row.lastChild.textContent])))
   assert.equal(fields['Cliente OIDC'], client)

@@ -1,3 +1,5 @@
+import { operators } from './organizations.mjs'
+
 const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
 const icons = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
@@ -27,21 +29,35 @@ function login() {
 }
 
 function panel(domain, session) {
-  return `<h1>Olá, ${escape(session.firstName)}.</h1><p>Você está na Operadora Vale.</p>
+  const { operator, denied } = session
+  const target = operator.alias === 'vale' ? 'serra' : 'vale'
+  return `<div class="account">
+      <div><h1>Olá, ${escape(session.firstName)}.</h1>
+        <span class="tag current ${operator.alias}">${operator.name}</span>
+      </div>
+      <details class="switcher">
+        <summary>Trocar operadora</summary>
+        <form method="post" action="/trocar?org=${target}">
+          <button type="submit">${operators[target].name} ${icon('arrow')}</button>
+        </form>
+      </details>
+    </div>
+    ${denied ? `<aside role="alert"><strong>Acesso à ${denied} indisponível</strong>
+      <div>O vínculo com essa operadora não foi confirmado. Você continua na ${operator.name}.</div></aside>` : ''}
     <section class="card module">
       <div class="tile">${icon('file')}</div>
-      <div><h2>Portal de Guias</h2><p>Consulte a fila de atendimento e acompanhe o status das guias.</p></div>
-      <a class="button" target="_blank" rel="noopener" href="https://portal-guias.${domain}/">Abrir Portal de Guias ${icon('arrow')}</a>
+      <div><h2>Portal de Guias</h2><p>Consulte a fila de atendimento da ${operator.name}.</p></div>
+      <a class="button" target="_blank" rel="noopener" href="https://portal-guias.${domain}/?org=${operator.alias}">Abrir Portal de Guias ${icon('arrow')}</a>
     </section>`
 }
 
-function queue() {
-  const entries = [
+function queue(operator) {
+  const entries = operator.id === 'OP-02' ? [['201','Clínica Sol','Recebida','blue']] : [
     ['101','Clínica Rosa','Recebida','blue'],
     ['102','Clínica Íris','Em análise','green'],
     ['103','Clínica Rosa','Revisão pendente','gold']
   ]
-  return `<h1>Fila de atendimento</h1><p>Operadora Vale · 3 guias na fila interna</p>
+  return `<h1>Fila de atendimento</h1><p>${operator.name} · ${entries.length} ${entries.length === 1 ? 'guia' : 'guias'} na fila interna</p>
   <section class="card queue"><table>
     <thead><tr><th>Guia</th><th>Prestador</th><th>Status</th></tr></thead>
     <tbody>${entries.map(([id, clinic, status, color]) => `<tr>
@@ -54,7 +70,8 @@ function identity(session) {
   return `<details class="card">
     <summary>${icon('code')} Diagnóstico da sessão</summary>
     <dl>${Object.entries({
-      'Cliente OIDC': session.client, 'Organização': 'vale',
+      'Cliente OIDC': session.client, 'Organização': session.operator.alias,
+      'ID interno': session.operator.id, 'Escopo solicitado': 'organization:' + session.operator.alias,
       'Sessão SSO': session.sso, 'Sessão da aplicação': session.app,
       'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': 'operacao-interna'
     }).map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
@@ -70,13 +87,13 @@ export function render({ session, portal, error, domain }) {
       <p>Não foi possível validar a sessão. Abra o Painel e entre novamente.</p>
       <a class="button" href="https://painel-operadora.${domain}/">Voltar ao Painel ${icon('arrow')}</a></section>`
   } else if (session) {
-    body = (portal ? queue() : panel(domain, session)) + identity(session)
+    body = (portal ? queue(session.operator) : panel(domain, session)) + identity(session)
   } else body = login()
   return `<!doctype html>
     <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title}</title><link rel="stylesheet" href="/style.css"></head>
     <body><header><div class="wrap"><div class="brand">${icon('pulse')}${title}</div>
-    ${session ? `<div class="user">${escape(session.name)}<small>Operadora Vale</small></div>` : ''}
+    ${session ? `<div class="user">${escape(session.name)}<small>${session.operator.name}</small></div>` : ''}
     </div></header><main class="wrap">${body}</main>
     <footer class="wrap">Ambiente de demonstração · Dados fictícios</footer></body></html>`
 }

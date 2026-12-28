@@ -68,3 +68,12 @@ footer { text-align: center }
   th, td { white-space: normal; padding: 12px 8px; font-size: 13px }
   .tag { padding: 4px 7px; font-size: 12px }
 }
+.account { display: flex; align-items: start; justify-content: space-between; gap: 20px; flex-wrap: wrap }
+.current { margin-top: 14px; font-size: 16px }
+.vale { background: #d4efe5; color: #025e52 }
+.serra { background: #e4e4ff; color: #44379c }
+.switcher { background: white; border: 1px solid #90b8b4; border-radius: 12px; color: #00655b; min-width: 226px }
+.switcher summary { padding: 10px 18px }
+.switcher button { padding: 13px 18px; width: 100%; border: 0; border-top: 1px solid #d5e2e6; background: transparent; color: #14344b; font: inherit; display: flex; justify-content: space-between; cursor: pointer }
+.switcher button:hover { background: #e9f6f5 }
+aside { padding: 18px 24px; margin-top: 24px; color: #753e00; background: #fff3d9; border-left: 4px solid #cf7b12; border-radius: 8px }

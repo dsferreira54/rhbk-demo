@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as oidc from 'openid-client'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { render } from './view.mjs'
+import { operators, resolveOperator } from './organizations.mjs'
 
 const { DOMAIN, CLIENT_ID } = process.env
 const portal = CLIENT_ID === 'portal-guias'
@@ -31,19 +32,19 @@ function redirect(res, location, cookies = []) {
   res.end()
 }
 
-async function authorize(res, local) {
+async function authorize(res, { alias = 'vale', local = false, previous } = {}) {
   const verifier = oidc.randomPKCECodeVerifier()
   const txn = {
-    verifier, state: oidc.randomState(), nonce: oidc.randomNonce(), expires: Date.now() + 300000
+    verifier, alias, previous, state: oidc.randomState(), nonce: oidc.randomNonce(), expires: Date.now() + 300000
   }
   const id = randomUUID()
   pending.set(id, txn)
   const url = oidc.buildAuthorizationUrl(config, {
     redirect_uri: origin + '/callback', response_type: 'code',
-    scope: 'openid profile email organization:vale',
+    scope: `openid profile email organization:${alias}`,
     code_challenge: await oidc.calculatePKCECodeChallenge(verifier),
     code_challenge_method: 'S256', state: txn.state, nonce: txn.nonce,
-    ...(portal ? { prompt: 'none' } : { kc_idp_hint: local ? '' : 'vale' })
+    ...(portal || previous ? { prompt: 'none' } : { kc_idp_hint: local ? '' : 'vale' })
   })
   redirect(res, url.href, [cookie('login', id, 300)])
 }
@@ -53,23 +54,39 @@ async function callback(req, res, url) {
   const txn = pending.get(key)
   pending.delete(key)
   if (!txn || txn.expires <= Date.now()) throw Error('expired_login')
-  const tokens = await oidc.authorizationCodeGrant(config, url, {
-    pkceCodeVerifier: txn.verifier, expectedState: txn.state, expectedNonce: txn.nonce,
-    idTokenExpected: true
-  })
+  const current = sessions.get(getCookie(req, 'session'))
+  if (txn.previous && (txn.previous !== current || current.expires <= Date.now())) throw Error('expired_session')
+  function denySwitch() {
+    if (!txn.previous) throw Error('access_denied')
+    current.denied = operators[txn.alias].name
+    redirect(res, '/', [cookie('login','',0)])
+  }
+  let tokens
+  try {
+    tokens = await oidc.authorizationCodeGrant(config, url, {
+      pkceCodeVerifier: txn.verifier, expectedState: txn.state, expectedNonce: txn.nonce,
+      idTokenExpected: true
+    })
+  } catch (error) {
+    if (error instanceof oidc.AuthorizationResponseError &&
+        ['access_denied', 'invalid_scope', 'interaction_required'].includes(error.error)) return denySwitch()
+    throw error
+  }
   const profile = tokens.claims()
   const { payload } = await jwtVerify(tokens.access_token, keys, {
     issuer, audience: 'guias-api', algorithms: ['RS256'], requiredClaims: ['exp', 'sub', 'sid']
   })
   if (payload.typ !== 'Bearer' || payload.azp !== CLIENT_ID || payload.sub !== profile.sub ||
-      !Array.isArray(payload.organization) || !payload.organization.includes('vale') ||
+      (txn.previous && current.sub !== payload.sub) ||
       !payload.resource_access?.['guias-api']?.roles?.includes('operacao-interna')) {
     throw Error('access_denied')
   }
+  const operator = resolveOperator(payload.organization, txn.alias)
+  if (!operator) return denySwitch()
   const id = randomUUID()
   sessions.delete(getCookie(req, 'session'))
   sessions.set(id, {
-    firstName: profile.given_name, name: profile.name, client: CLIENT_ID,
+    firstName: profile.given_name, name: profile.name, client: CLIENT_ID, operator, sub: payload.sub,
     expires: payload.exp * 1000, sso: fingerprint(payload.sid), app: fingerprint(id), issuer
   })
   redirect(res, '/', [cookie('session', id, payload.exp - Math.ceil(Date.now()/1000)), cookie('login','',0)])
@@ -91,14 +108,31 @@ createServer(async (req, res) => {
       return res.end(css)
     }
     if (url.pathname === '/callback') return await callback(req, res, url)
-    if (url.pathname === '/login') return await authorize(res, url.searchParams.has('local'))
+    if (url.pathname === '/login') return await authorize(res, {local: url.searchParams.has('local')})
+    const session = sessions.get(getCookie(req, 'session'))
+    const active = session?.expires > Date.now()
+    const alias = url.searchParams.get('org')
+    if (alias !== null && !Object.hasOwn(operators, alias)) {
+      res.statusCode = 400
+      return res.end('Operadora desconhecida')
+    }
+    if (!portal && url.pathname === '/trocar') {
+      if (req.method !== 'POST' || req.headers.origin !== origin || !active || !alias) {
+        res.statusCode = 403
+        return res.end('Solicitação inválida')
+      }
+      return await authorize(res, {alias, previous: session})
+    }
     if (url.pathname !== '/') {
       res.statusCode = 404
       return res.end()
     }
-    const session = sessions.get(getCookie(req, 'session'))
-    if (session?.expires > Date.now()) return page(session)
-    if (portal) return await authorize(res, false)
+    if (portal && (!active || alias)) return await authorize(res, {alias: alias ?? 'vale'})
+    if (active) {
+      page(session)
+      delete session.denied
+      return
+    }
     page()
   } catch (error) {
     console.error('OIDC', error.code ?? error.name, error.error ?? '', error.cause?.code ?? '')

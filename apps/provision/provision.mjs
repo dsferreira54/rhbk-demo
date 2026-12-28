@@ -106,8 +106,14 @@ async function execution(parent, name, requirement, subflow = false) {
 }
 await execution(browser, 'auth-cookie', 'ALTERNATIVE')
 await execution(browser, 'identity-provider-redirector', 'ALTERNATIVE')
+// An SSO cookie alone does not complete a request for organization:<alias>.
+// Resolve membership before the password and OTP subflows.
+const organizationLogin = await execution(browser, 'organization', 'ALTERNATIVE')
 const forms = 'demo-step-up-forms'
-await execution(browser, forms, 'ALTERNATIVE', true)
+const formExecution = await execution(browser, forms, 'ALTERNATIVE', true)
+if (organizationLogin.index > formExecution.index) {
+  await api(`${authPath}/executions/${organizationLogin.id}/raise-priority`, 'POST')
+}
 for (const [level, maxAge, method] of [['1', '36000', 'auth-username-password-form'], ['2', '0', 'auth-otp-form']]) {
   const flow = 'demo-loa-' + level
   await execution(forms, flow, 'CONDITIONAL', true)

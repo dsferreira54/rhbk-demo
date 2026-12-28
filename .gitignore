@@ -6,3 +6,4 @@ kubeconfig*
 *.kubeconfig
 *.log
 *.tgz
+node_modules/

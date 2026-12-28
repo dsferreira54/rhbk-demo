@@ -1,0 +1,4 @@
+apiVersion: v2
+name: modulos
+version: 0.1.0
+description: Módulos web e configuração de identidade do laboratório

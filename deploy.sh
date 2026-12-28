@@ -97,7 +97,7 @@ app_ready() {
 deploy_application() {
     local component=$1 app="rhbk-demo-$1" repo
     oc process --local -f gitops/bootstrap/application.yaml \
-        -p COMPONENT="$component" -p INGRESS_DOMAIN="$domain" |
+        -p COMPONENT="$component" -p INGRESS_DOMAIN="$domain" -p CHART_PATH="${2:-gitops/$component}" |
         oc apply -n "$gitops" -f -
     if [[ -z $revision ]]; then
         repo=$(oc get applications.argoproj.io "$app" -n "$gitops" -o jsonpath='{.spec.source.repoURL}')
@@ -152,4 +152,5 @@ deploy_application workloads
 oc wait --for=condition=Ready keycloaks.k8s.keycloak.org/rhbk -n "$namespace" --timeout="${timeout}s"
 wait_for "final operator health" app_ready rhbk-demo-operators "$revision"
 bash tests/smoke/discovery.sh
+deploy_application modules apps
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

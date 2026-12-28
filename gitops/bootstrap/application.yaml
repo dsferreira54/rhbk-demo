@@ -5,6 +5,8 @@ metadata:
 parameters:
   - name: COMPONENT
     required: true
+  - name: CHART_PATH
+    required: true
   - name: INGRESS_DOMAIN
     required: true
 objects:
@@ -18,7 +20,7 @@ objects:
       source:
         repoURL: https://github.com/dsferreira54/rhbk-demo.git
         targetRevision: main
-        path: gitops/${COMPONENT}
+        path: ${CHART_PATH}
         helm:
           parameters:
             - name: ingressDomain

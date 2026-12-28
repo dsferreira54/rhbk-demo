@@ -1,0 +1,44 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: configurar-identidade
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+data:
+  provision.mjs: |
+{{ .Files.Get "provision/provision.mjs" | indent 4 }}
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: configurar-identidade
+  annotations:
+    argocd.argoproj.io/hook: Sync
+    argocd.argoproj.io/hook-delete-policy: BeforeHookCreation,HookSucceeded
+    argocd.argoproj.io/sync-wave: "-10"
+spec:
+  backoffLimit: 3
+  activeDeadlineSeconds: 360
+  template:
+    spec:
+      automountServiceAccountToken: false
+      restartPolicy: Never
+      containers:
+        - name: configurar
+          image: {{ .Values.image }}
+          command: ["node", "/config/provision.mjs"]
+          env:
+            - name: DOMAIN
+              value: {{ required "ingressDomain must be set" .Values.ingressDomain | quote }}
+            - name: KC_USER
+              valueFrom:
+                secretKeyRef: {name: rhbk-initial-admin, key: username}
+            - name: KC_PASSWORD
+              valueFrom:
+                secretKeyRef: {name: rhbk-initial-admin, key: password}
+          volumeMounts:
+            - {name: script, mountPath: /config, readOnly: true}
+      volumes:
+        - name: script
+          configMap:
+            name: configurar-identidade

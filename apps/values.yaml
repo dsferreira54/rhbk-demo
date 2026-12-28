@@ -1,0 +1,2 @@
+ingressDomain: ""
+image: registry.redhat.io/ubi9/nodejs-22:latest

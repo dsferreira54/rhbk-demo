@@ -44,7 +44,9 @@ oc get keycloaks.k8s.keycloak.org rhbk -n rhbk-demo
 
 Espere as duas Applications em `Synced` e `Healthy`, o CSV do RHBK em `Succeeded` e o Keycloak em `Ready`. O teste confere certificado HTTPS, issuer e endpoints OIDC públicos. Para abrir o console administrativo, use a URL impressa ao final e consulte o Secret `rhbk-initial-admin` no namespace da demo pelo console do OpenShift. Mantenha o conteúdo das credenciais fora de logs, gravações e commits.
 
-Durante a instalação, a Subscription pode indicar `InstallPlanPending` por alguns minutos após o InstallPlan chegar a `Complete`. Para investigar uma sincronização, consulte as condições da Application e os eventos de instalação.
+Se a Subscription ainda indicar `InstallPlanPending` com o CSV já atualizado e o InstallPlan em `Complete`, o bootstrap registra o plano na anotação `rhbk-demo-completed-plan` da Subscription da demo. Isso solicita uma nova avaliação pelo OLM e preserva a configuração do operador. O script verifica a saúde do operador novamente após a inicialização do Keycloak.
+
+Para investigar uma sincronização, consulte as condições da Application e os eventos de instalação.
 
 ```bash
 oc describe applications.argoproj.io rhbk-demo-operators -n openshift-gitops

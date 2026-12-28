@@ -36,7 +36,28 @@ gitops_available() {
         -o jsonpath='{.status.phase}' 2>/dev/null) == Available ]]
 }
 
+# OLM can alternate between Pending and Complete after installing the CSV.
+# Request a fresh reconciliation only for an already completed plan.
+refresh_stale_subscription() {
+    local plan phase
+    plan=$(oc get subscriptions.operators.coreos.com rhbk-operator -n "$namespace" \
+        --ignore-not-found -o json | jq -r '
+        .status | select(.state == "AtLatestKnown" and .installedCSV == .currentCSV)
+        | select(any(.conditions[]?; .type == "InstallPlanPending" and .status == "True"))
+        | .installPlanRef.name // empty') || return 1
+    [[ -n $plan ]] || return 0
+    phase=$(oc get installplans.operators.coreos.com "$plan" -n "$namespace" \
+        -o jsonpath='{.status.phase}') || return 1
+    if [[ $phase == Complete ]]; then
+        oc annotate subscriptions.operators.coreos.com rhbk-operator -n "$namespace" \
+            rhbk-demo-completed-plan="$plan" --overwrite
+    fi
+}
+
 app_ready() {
+    if [[ $1 == rhbk-demo-operators ]]; then
+        refresh_stale_subscription || return 1
+    fi
     oc get applications.argoproj.io "$1" -n "$gitops" -o json |
         jq -e --arg revision "$2" '
             .status.sync.revision == $revision and
@@ -47,12 +68,14 @@ app_ready() {
 }
 
 deploy_application() {
-    local component=$1 app="rhbk-demo-$1" repo revision
+    local component=$1 app="rhbk-demo-$1" repo
     oc process --local -f gitops/bootstrap/application.yaml \
         -p COMPONENT="$component" -p INGRESS_DOMAIN="$domain" |
         oc apply -n "$gitops" -f -
-    repo=$(oc get applications.argoproj.io "$app" -n "$gitops" -o jsonpath='{.spec.source.repoURL}')
-    revision=$(git ls-remote --exit-code "$repo" refs/heads/main | cut -f1)
+    if [[ -z $revision ]]; then
+        repo=$(oc get applications.argoproj.io "$app" -n "$gitops" -o jsonpath='{.spec.source.repoURL}')
+        revision=$(git ls-remote --exit-code "$repo" refs/heads/main | cut -f1)
+    fi
     oc annotate applications.argoproj.io "$app" -n "$gitops" \
         argocd.argoproj.io/refresh=hard --overwrite
     wait_for "$app at $revision" app_ready "$app" "$revision"
@@ -75,6 +98,7 @@ else
 fi
 wait_for "default Argo CD instance" gitops_available
 oc apply -f gitops/bootstrap/namespace.yaml
+revision=""
 deploy_application operators
 wait_for "RHBK CSV in $namespace" operator_ready
 oc wait --for=condition=Established crd/keycloaks.k8s.keycloak.org --timeout="${timeout}s"
@@ -97,5 +121,6 @@ fi
 
 deploy_application workloads
 oc wait --for=condition=Ready keycloaks.k8s.keycloak.org/rhbk -n "$namespace" --timeout="${timeout}s"
+wait_for "final operator health" app_ready rhbk-demo-operators "$revision"
 bash tests/smoke/discovery.sh
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

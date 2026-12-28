@@ -4,6 +4,7 @@ cd "$(dirname "$0")"
 
 namespace=rhbk-demo
 gitops=openshift-gitops
+argocd_admin_policy='g, rhbk-demo-argocd-admins, role:admin'
 timeout=${DEPLOY_TIMEOUT_SECONDS:-900}
 for command in oc jq git curl openssl; do
     command -v "$command" >/dev/null || { echo "Missing command: $command" >&2; exit 1; }
@@ -34,6 +35,32 @@ wait_for() {
 gitops_available() {
     [[ $(oc get argocds.argoproj.io openshift-gitops -n "$gitops" \
         -o jsonpath='{.status.phase}' 2>/dev/null) == Available ]]
+}
+
+configure_argocd_admin() {
+    local instance policy patch
+    instance=$(oc get argocds.argoproj.io openshift-gitops -n "$gitops" -o json)
+    policy=$(jq -r '.spec.rbac.policy // ""' <<<"$instance")
+    if ! grep -Fxq "$argocd_admin_policy" <<<"$policy"; then
+        patch=$(jq --arg rule "$argocd_admin_policy" '
+            {
+                metadata: {resourceVersion: .metadata.resourceVersion},
+                spec: {rbac: {policy: (
+                    (.spec.rbac.policy // "") | rtrimstr("\n") |
+                    if length == 0 then $rule else . + "\n" + $rule end |
+                    . + "\n"
+                )}}
+            }' <<<"$instance")
+        oc patch argocds.argoproj.io openshift-gitops -n "$gitops" --type=merge -p "$patch"
+    fi
+    oc apply -f gitops/bootstrap/argocd-admin-group.yaml
+}
+
+argocd_admin_policy_ready() {
+    oc get configmap argocd-rbac-cm -n "$gitops" -o json |
+        jq -e --arg rule "$argocd_admin_policy" '
+            (.data["policy.csv"] // "" | split("\n") | index($rule)) != null
+        ' >/dev/null
 }
 
 # OLM can alternate between Pending and Complete after installing the CSV.
@@ -97,6 +124,8 @@ else
     echo "Reusing OpenShift GitOps in $existing"
 fi
 wait_for "default Argo CD instance" gitops_available
+configure_argocd_admin
+wait_for "Argo CD admin policy" argocd_admin_policy_ready
 oc apply -f gitops/bootstrap/namespace.yaml
 revision=""
 deploy_application operators

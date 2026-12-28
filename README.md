@@ -35,6 +35,8 @@ Ambas as Applications usam `prune` e `selfHeal`. Publique alterações nos chart
 
 ## Validar e acessar
 
+No console do Argo CD, selecione **Log in via OpenShift** e entre com o usuário `admin` do OpenShift. O bootstrap inclui esse usuário no grupo `rhbk-demo-argocd-admins` e associa o grupo à role `role:admin` do Argo CD. A associação tem efeito apenas no RBAC do Argo CD. Se já estiver com uma sessão aberta, saia e entre novamente para atualizar os grupos da sessão.
+
 ```bash
 oc get applications.argoproj.io -n openshift-gitops
 oc get subscriptions.operators.coreos.com,csv,pods,pvc,route -n rhbk-demo

@@ -77,12 +77,60 @@ if (!(await api(roles)).some(r => r.name === role)) await api(roles, 'POST', { n
 const operation = await api(`${roles}/${role}`)
 if (!(await api(roles)).some(r => r.name === 'prestador')) await api(roles, 'POST', { name: 'prestador' })
 const providerRole = await api(roles + '/prestador')
+if (!(await api(roles)).some(r => r.name === 'auditor')) await api(roles, 'POST', { name: 'auditor' })
+const auditorRole = await api(roles + '/auditor')
+
+// Scope the custom flow to the two demo clients. Reconcile each execution so a
+// retried Sync hook can resume after a partially provisioned flow.
+const authPath = `/${platform}/authentication`
+const flows = authPath + '/flows'
+const browser = 'demo-browser-step-up'
+const findBrowser = async () => (await api(flows)).find(flow => flow.alias === browser)
+if (!await findBrowser()) {
+  await api(flows, 'POST', { alias: browser, providerId: 'basic-flow', topLevel: true, builtIn: false })
+}
+const browserFlow = await findBrowser()
+async function execution(parent, name, requirement, subflow = false) {
+  const path = `${flows}/${parent}/executions`
+  const find = async () => (await api(path)).find(item => item.level === 0 &&
+    (subflow ? item.displayName === name : item.providerId === name))
+  let item = await find()
+  if (!item) {
+    if (subflow) await api(path + '/flow', 'POST', { alias: name, type: 'basic-flow', provider: 'basic-flow' })
+    else await api(path + '/execution', 'POST', { provider: name })
+    item = await find()
+  }
+  if (!item) throw Error('Execução ausente: ' + name)
+  if (item.requirement !== requirement) await api(path, 'PUT', { ...item, requirement })
+  return item
+}
+await execution(browser, 'auth-cookie', 'ALTERNATIVE')
+await execution(browser, 'identity-provider-redirector', 'ALTERNATIVE')
+const forms = 'demo-step-up-forms'
+await execution(browser, forms, 'ALTERNATIVE', true)
+for (const [level, maxAge, method] of [['1', '36000', 'auth-username-password-form'], ['2', '0', 'auth-otp-form']]) {
+  const flow = 'demo-loa-' + level
+  await execution(forms, flow, 'CONDITIONAL', true)
+  const condition = await execution(flow, 'conditional-level-of-authentication', 'REQUIRED')
+  const config = { 'loa-condition-level': level, 'loa-max-age': maxAge }
+  if (!condition.authenticationConfig) {
+    await api(`${authPath}/executions/${condition.id}/config`, 'POST', { alias: flow, config })
+  } else {
+    const path = `${authPath}/config/${condition.authenticationConfig}`
+    const current = await api(path)
+    if (Object.keys(config).some(key => current.config[key] !== config[key])) {
+      await api(path, 'PUT', { ...current, config })
+    }
+  }
+  await execution(flow, method, 'REQUIRED')
+}
 
 for (const clientId of ['painel-operadora', 'portal-guias']) {
   const origin = `https://${clientId}.${DOMAIN}`
   const other = clientId === 'portal-guias' ? 'painel-operadora' : 'portal-guias'
   const app = await client(platform, clientId, [origin + '/callback'], {
     publicClient: true, frontchannelLogout: false,
+    authenticationFlowBindingOverrides: { browser: browserFlow.id },
     attributes: {
       'pkce.code.challenge.method': 'S256',
       'post.logout.redirect.uris': `https://${other}.${DOMAIN}/signed-out`,
@@ -110,14 +158,14 @@ async function ensureOrganization(alias, name) {
 const vale = await ensureOrganization('vale', 'Operadora Vale')
 const serra = await ensureOrganization('serra', 'Operadora Serra')
 
-async function ensureUser(realm, username, firstName, password) {
+async function ensureUser(realm, username, firstName, password, factors = []) {
   const path = `/${realm}/users`
   const find = async () => (await api(`${path}?username=${username}&exact=true`))[0]
   if (!await find()) {
     await api(path, 'POST', {
       username, firstName, lastName: 'Silva', enabled: true,
       email: `${username}@vale.example`, emailVerified: true,
-      credentials: password ? [{ type: 'password', value: password, temporary: false }] : []
+      credentials: password ? [{ type: 'password', value: password, temporary: false }, ...factors] : []
     })
   }
   return find()
@@ -131,6 +179,15 @@ const bia = await ensureUser(platform, 'bia', 'Bia', process.env.BIA_PASSWORD)
 if (!process.env.LIA_PASSWORD || !process.env.LEO_PASSWORD) throw Error('Credenciais dos prestadores ausentes')
 const lia = await ensureUser(platform, 'lia', 'Lia', process.env.LIA_PASSWORD)
 const leo = await ensureUser(platform, 'leo', 'Leo', process.env.LEO_PASSWORD)
+if (!process.env.RAFA_PASSWORD || !process.env.RAFA_OTP) throw Error('Credenciais do auditor ausentes')
+const rafa = await ensureUser(platform, 'rafa', 'Rafa', process.env.RAFA_PASSWORD, [{
+  type: 'otp', userLabel: 'Autenticador do laboratório',
+  secretData: JSON.stringify({ value: process.env.RAFA_OTP }),
+  credentialData: JSON.stringify({ subType: 'totp', digits: 6, counter: 0, period: 30, algorithm: 'HmacSHA1' })
+}])
+if (!(await api(`/${platform}/users/${rafa.id}/credentials`)).some(c => c.type === 'otp')) {
+  throw Error('Segundo fator ausente na conta do auditor')
+}
 const links = `/${platform}/users/${linked.id}/federated-identity`
 if (!(await api(links)).some(link => link.identityProvider === 'vale' && link.userId === marina.id)) {
   await api(`${links}/vale`, 'POST', { identityProvider: 'vale', userId: marina.id, userName: marina.username })
@@ -143,7 +200,7 @@ async function ensureMember(org, user) {
 await ensureMember(serra, bia)
 for (const [user, assigned] of [
   ...[linked, local, sofia, bia].map(user => [user, operation]),
-  [lia, providerRole], [leo, providerRole]
+  [lia, providerRole], [leo, providerRole], [rafa, auditorRole]
 ]) {
   await ensureMember(vale, user)
   const mapping = `/${platform}/users/${user.id}/role-mappings/clients/${resource.id}`

@@ -144,6 +144,14 @@ if [[ -z $(oc get secret rhbk-prestadores -n "$namespace" --ignore-not-found -o 
         openssl rand -hex 10
     } | oc create secret generic rhbk-prestadores -n "$namespace" --from-env-file=/dev/stdin
 fi
+if [[ -z $(oc get secret rhbk-auditor -n "$namespace" --ignore-not-found -o name) ]]; then
+    {
+        printf 'RAFA_PASSWORD='
+        openssl rand -hex 10
+        printf 'RAFA_OTP='
+        openssl rand -hex 20
+    } | oc create secret generic rhbk-auditor -n "$namespace" --from-env-file=/dev/stdin
+fi
 revision=""
 deploy_application operators
 wait_for "RHBK CSV in $namespace" operator_ready

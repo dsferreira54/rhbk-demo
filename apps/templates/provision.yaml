@@ -32,6 +32,8 @@ spec:
                 name: rhbk-analistas
             - secretRef:
                 name: rhbk-prestadores
+            - secretRef:
+                name: rhbk-auditor
           env:
             - name: DOMAIN
               value: {{ required "ingressDomain must be set" .Values.ingressDomain | quote }}

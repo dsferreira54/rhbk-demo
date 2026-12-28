@@ -94,7 +94,8 @@ async function callback(req, res, url) {
 
 createServer(async (req, res) => {
   res.setHeader('Cache-Control', 'no-store')
-  res.setHeader('Referrer-Policy', 'no-referrer')
+  res.setHeader('Referrer-Policy', 'same-origin')
+  res.setHeader('Content-Type', 'text/plain; charset=utf-8')
   res.setHeader('Content-Security-Policy', "default-src 'none'; style-src 'self'; frame-ancestors 'none'; base-uri 'none'")
   const page = (session, error) => {
     res.setHeader('Content-Type', 'text/html; charset=utf-8')
@@ -107,7 +108,10 @@ createServer(async (req, res) => {
       res.setHeader('Content-Type','text/css')
       return res.end(css)
     }
-    if (url.pathname === '/callback') return await callback(req, res, url)
+    if (url.pathname === '/callback') {
+      res.setHeader('Referrer-Policy', 'no-referrer')
+      return await callback(req, res, url)
+    }
     if (url.pathname === '/login') return await authorize(res, {local: url.searchParams.has('local')})
     const session = sessions.get(getCookie(req, 'session'))
     const active = session?.expires > Date.now()

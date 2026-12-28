@@ -33,6 +33,11 @@ p { color: #536b7a; margin: 10px 0 0; font-size: 17px }
 .button.local { color: #114a74; background: #e7f2fc; border: 1px solid #8eb5d7 }
 .button.local:hover { background: #d0e6fa }
 .queue a { color: #006c64; font-weight: 650 }
+.permissions, .paths { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.permissions { justify-content: space-between; padding: 18px 24px; gap: 14px }
+.paths { margin-top: 6px }
+.paths code { background: #e9f6f5; color: #075851; padding: 4px 8px; border-radius: 6px; overflow-wrap: anywhere }
+.permissions button { font: inherit; font-weight: 650; cursor: pointer; padding: 11px 15px }
 .rehearsal { padding: clamp(20px, 4vw, 36px) }
 .rehearsal nav { display: flex; flex-wrap: wrap; gap: 10px }
 .review { margin: 20px 0; padding: 24px; background: #eff8f7; border-left: 4px solid #00786f; border-radius: 12px }

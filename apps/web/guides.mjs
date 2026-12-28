@@ -5,13 +5,17 @@ export const guides = [
   { id: '201', operator: 'serra', clinic: 'sol', label: 'Clínica Sol', status: 'Recebida', color: 'blue' }
 ]
 
-// Synthetic relationships for the fixed, administrator-managed demo accounts.
-// A production relationship store should key on issuer and immutable subject.
-const clinics = new Map([['lia', 'rosa'], ['leo', 'iris']])
 export const examples = ['101', '102', '201']
+
+export function clinicGroups(payload) {
+  const { groups } = payload
+  if (!Array.isArray(groups) || !groups.every(path => typeof path === 'string')) return []
+  return groups.filter(path => /^\/clinicas\/[^/]+\/[^/]+$/.test(path)).sort()
+}
 
 export function guideRole(payload) {
   const roles = payload.resource_access?.['guias-api']?.roles
+  if (!Array.isArray(roles)) return null
   if (roles?.includes('prestador')) return 'prestador'
   if (roles?.includes('auditor')) return 'auditor'
   if (roles?.includes('operacao-interna')) return 'operacao-interna'
@@ -22,7 +26,9 @@ export function decideGuide(actor, guide) {
   if (!actor.role) return 'papel insuficiente'
   if (!guide) return 'guia desconhecida'
   if (actor.operator !== guide.operator) return 'fora da operadora'
-  if (actor.role === 'prestador' && clinics.get(actor.username) !== guide.clinic) return 'fora do vínculo com a clínica'
+  if (actor.role === 'prestador' && !actor.groups?.includes(`/clinicas/${guide.operator}/${guide.clinic}`)) {
+    return 'fora do vínculo com a clínica'
+  }
   return 'permitido'
 }
 

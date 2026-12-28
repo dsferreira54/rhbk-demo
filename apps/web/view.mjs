@@ -62,6 +62,12 @@ function panel(domain, session) {
 function queue(session, entries) {
   const { operator, role } = session
   return `<h1>Fila de atendimento</h1><p>${operator.name} · ${entries.length} ${entries.length === 1 ? 'guia disponível' : 'guias disponíveis'}</p>
+  ${role === 'prestador' ? `<section class="card permissions">
+    <div><strong>Grupos de clínicas no token</strong>
+      <div class="paths">${session.groups.map(path => `<code>${escape(path)}</code>`).join('') || 'Nenhum vínculo de clínica'}</div>
+    </div>
+    <form method="post" action="/permissoes"><button class="button local">Atualizar permissões</button></form>
+  </section>` : ''}
   <section class="card queue"><table>
     <thead><tr><th>Guia</th><th>Prestador</th><th>Status</th></tr></thead>
     <tbody>${entries.map(({id, label, status, color}) => `<tr>
@@ -110,6 +116,8 @@ function identity(session) {
       'ID interno': session.operator.id, 'Escopo solicitado': 'organization:' + session.operator.alias,
       'Sessão SSO': session.sso, 'Sessão da aplicação': session.app,
       'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': session.role,
+      ...(session.client === 'portal-guias' && session.role === 'prestador'
+        ? { 'groups · token de acesso': session.groups.join(' · ') || 'Nenhum vínculo de clínica' } : {}),
       ...(session.role === 'auditor' ? { 'ACR do token de acesso': session.acr ?? 'indisponível' } : {})
     }).map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     <p>Os códigos de sessão são resumos para comparação.</p>

@@ -5,7 +5,7 @@ import * as oidc from 'openid-client'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { render } from './view.mjs'
 import { operators, resolveOperator } from './organizations.mjs'
-import { guides, examples, guideRole, decideGuide, listGuides, reviewGuide, canReview } from './guides.mjs'
+import { guides, examples, guideRole, clinicGroups, decideGuide, listGuides, reviewGuide, canReview } from './guides.mjs'
 
 const { DOMAIN, CLIENT_ID } = process.env
 const portal = CLIENT_ID === 'portal-guias'
@@ -61,11 +61,13 @@ async function callback(req, res, url) {
   const txn = pending.get(key)
   pending.delete(key)
   if (!txn || txn.expires <= Date.now()) throw Error('expired_login')
-  const current = sessions.get(getCookie(req, 'session'))
+  const keyForSession = getCookie(req, 'session')
+  const current = sessions.get(keyForSession)
   if (txn.previous && (txn.previous !== current || current.expires <= Date.now())) throw Error('expired_session')
   function denySwitch() {
     if (!txn.previous) throw Error('access_denied')
     if (txn.stepUp) return redirect(res, '/guias/103', [cookie('login','',0)])
+    if (portal) throw Error('refresh_denied')
     current.denied = operators[txn.alias].name
     redirect(res, '/', [cookie('login','',0)])
   }
@@ -84,20 +86,20 @@ async function callback(req, res, url) {
   const payload = await verifyAccessToken(tokens.access_token)
   if (payload.typ !== 'Bearer' || payload.azp !== CLIENT_ID || payload.sub !== profile.sub || payload.sid !== profile.sid ||
       (txn.previous && current.sub !== payload.sub) ||
+      (portal && txn.previous && (current.sid !== payload.sid || sessions.get(keyForSession) !== current)) ||
       !guideRole(payload)) {
     throw Error('access_denied')
   }
   const operator = resolveOperator(payload.organization, txn.alias)
   if (!operator) return denySwitch()
-  if (txn.stepUp && (current.sid !== payload.sid || profile.acr !== '2' || payload.acr !== '2' ||
-      !canReview({ role: guideRole(payload), operator: operator.alias }) ||
-      sessions.get(getCookie(req, 'session')) !== current)) return denySwitch()
+  if (txn.stepUp && (profile.acr !== '2' || payload.acr !== '2' ||
+      !canReview({ role: guideRole(payload), operator: operator.alias }))) return denySwitch()
   const id = randomUUID()
-  sessions.delete(getCookie(req, 'session'))
+  sessions.delete(keyForSession)
   sessions.set(id, {
     firstName: profile.given_name, name: profile.name, client: CLIENT_ID, operator, sub: payload.sub,
     sid: profile.sid, idToken: tokens.id_token, accessToken: tokens.access_token, role: guideRole(payload),
-    acr: payload.acr, elevated: txn.stepUp,
+    acr: payload.acr, elevated: txn.stepUp, groups: clinicGroups(payload),
     expires: payload.exp * 1000, sso: fingerprint(payload.sid), app: fingerprint(id), issuer
   })
   redirect(res, txn.stepUp ? '/guias/103' : '/', [cookie('session', id, payload.exp - Math.ceil(Date.now()/1000)), cookie('login','',0)])
@@ -115,7 +117,7 @@ async function guideActor(session) {
   const payload = await verifyAccessToken(session.accessToken)
   const operator = resolveOperator(payload.organization, session.operator.alias)
   if (!operator || payload.sub !== session.sub || payload.sid !== session.sid) throw Error('invalid_guide_context')
-  return { username: payload.preferred_username, operator: operator.alias, role: guideRole(payload), acr: payload.acr }
+  return { groups: clinicGroups(payload), operator: operator.alias, role: guideRole(payload), acr: payload.acr }
 }
 
 function guideForSession(session, guide) {
@@ -238,6 +240,13 @@ createServer(async (req, res) => {
         return res.end('Solicitação inválida')
       }
       return await authorize(res, {alias, previous: session})
+    }
+    if (portal && url.pathname === '/permissoes') {
+      if (req.method !== 'POST' || req.headers.origin !== origin || !active || session.role !== 'prestador') {
+        res.statusCode = 403
+        return res.end('Solicitação inválida')
+      }
+      return await authorize(res, { alias: session.operator.alias, previous: session })
     }
     if (portal && ['/guias/103/identidade', '/api/guias/103/revisao'].includes(url.pathname)) {
       if (!active) { res.statusCode = 401; return res.end('Entre pelo Painel') }

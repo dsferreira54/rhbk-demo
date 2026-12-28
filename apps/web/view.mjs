@@ -18,9 +18,14 @@ function login() {
     <div class="copy">
       <div class="eyebrow">Painel da Operadora</div>
       <h1>Boas-vindas</h1>
-      <p>Use sua conta da operadora para consultar as guias de atendimento.</p>
-      <a class="button" href="/login">${icon('lock')} Entrar com a Operadora Vale ${icon('arrow')}</a>
-      <a class="local" href="/login?local">Entrar com conta local</a>
+      <div class="access">
+        <strong id="vale-login">Marina · Operadora Vale</strong>
+        <a class="button" href="/login" aria-describedby="vale-login">${icon('lock')} Entrar com a Operadora Vale ${icon('arrow')}</a>
+      </div>
+      <div class="access">
+        <strong id="local-login">Sofia, Bia e Ana · Plataforma de Saúde</strong>
+        <a class="button local" href="/login?local" aria-describedby="local-login">${icon('lock')} Entrar com conta local ${icon('arrow')}</a>
+      </div>
     </div>
     <div class="art" aria-hidden="true"><div class="orbit"><div class="paper">
       <div class="cross">+</div><i></i><i></i><i></i><b>${icon('check')}</b>

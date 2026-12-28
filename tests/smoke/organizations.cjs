@@ -27,7 +27,9 @@ async function adminMembers(page) {
 async function login(page, name) {
   const read = secret('rhbk-analistas')
   await page.goto(panel)
-  await page.getByText('Entrar com conta local').click()
+  await page.locator('.access').filter({hasText:'Sofia'}).getByText('Entrar com conta local').click()
+  await page.locator('#username').waitFor()
+  assert.equal(new URL(page.url()).pathname, '/realms/plataforma/protocol/openid-connect/auth')
   await page.locator('#username').fill(name)
   if (!await page.locator('#password').isVisible()) await page.locator('#kc-login').click()
   await page.locator('#password').fill(read(name.toUpperCase() + '_PASSWORD'))

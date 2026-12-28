@@ -30,18 +30,18 @@ Use a cópia `docs/cenario-2.local.md` criada por `./deploy.sh`. Nela, os links 
 
 | Janela | Onde abrir | Usuário | Senha |
 | --- | --- | --- | --- |
-| Sofia · visitante ou anônima limpa | [Painel da Operadora](https://painel-operadora.INGRESS_DOMAIN/) | `sofia` | `SENHA_SOFIA` |
+| Sofia · visitante ou anônima limpa | [Login local de Sofia](https://painel-operadora.INGRESS_DOMAIN/login?local) | `sofia` | `SENHA_SOFIA` |
 | Administração · perfil normal | [Organizations do realm plataforma](https://rhbk-demo.INGRESS_DOMAIN/admin/master/console/#/plataforma/organizations) | Secret `rhbk-initial-admin`, campo `username` | Mesmo Secret, campo `password` |
-| Bia · reserva em perfil separado | [Painel da Operadora](https://painel-operadora.INGRESS_DOMAIN/) | `bia` | `SENHA_BIA` |
+| Bia · reserva em perfil separado | [Login local de Bia](https://painel-operadora.INGRESS_DOMAIN/login?local) | `bia` | `SENHA_BIA` |
 
 1. Antes de compartilhar a tela, abra o console web do OpenShift. Em **Workloads → Secrets**, escolha o projeto `rhbk-demo` e abra `rhbk-initial-admin`. Revele os campos apenas para entrar no Console do Keycloak. É a conta administrativa do Keycloak da demo.
 2. Na janela normal, use o link **Organizations** da tabela. Faça login. Confirme **Plataforma de Saúde** no alto à esquerda e `#/plataforma/organizations` no endereço. Se necessário, selecione o realm `plataforma` em **Manage realms** e abra **Organizations**.
 3. Clique em **Operadora Serra → Members**. Espere ver `bia`. Se `sofia` já aparecer, execute a restauração no final deste guia. Volte a **Organizations** e deixe a lista das duas operadoras aberta.
-4. Feche as janelas anônimas do cenário anterior. Em uma sessão nova de visitante, abra o Painel. Mantenha o guia e as senhas fora da janela compartilhada. Ao passar de Sofia para o administrador, troque a janela compartilhada também.
+4. Feche as janelas anônimas do cenário anterior. Copie o link **Login local de Sofia** para uma janela de visitante. Mantenha o guia e as senhas fora da janela compartilhada. Ao passar de Sofia para o administrador, troque a janela compartilhada também.
 
 ## 1. Entre como Sofia na Vale · 0:00–0:50
 
-1. No Painel, clique no link **Entrar com conta local** abaixo do botão verde. Sofia tem uma conta na própria plataforma. O botão verde é o caminho usado por Marina.
+1. Abra o [login local de Sofia](https://painel-operadora.INGRESS_DOMAIN/login?local). Se começar pela página inicial do Painel, escolha **Entrar com conta local** na opção **Sofia, Bia e Ana**.
 2. Confira **PLATAFORMA DE SAÚDE**. Digite `sofia` em **Username or email** e clique em **Sign In**. Na etapa seguinte, digite a senha da tabela e confirme. Se os dois campos aparecerem juntos, preencha ambos e confirme uma vez.
 3. Mostre **Olá, Sofia.** e o selo **Operadora Vale**. Clique em **Diagnóstico da sessão** e aponte **Cliente OIDC** `painel-operadora`, **Organização** `vale` e **ID interno** `OP-01`. Guarde os primeiros caracteres de **Sessão SSO** para comparar depois.
 
@@ -102,6 +102,7 @@ O deploy preserva a associação opcional de Sofia à Serra. Remover o vínculo 
 
 ## Se algo sair diferente no palco
 
+- **Usuário ou senha inválidos.** Confira o título da tela. Se aparecer **OPERADORA VALE**, você abriu o login de Marina. Volte ao [login local de Sofia](https://painel-operadora.INGRESS_DOMAIN/login?local) e confira **PLATAFORMA DE SAÚDE** antes de digitar a senha. Vale é a organização em que Sofia trabalha, mas a conta dela fica na plataforma.
 - **Apareceu Marina ou Ana.** Abra o Painel em um perfil de visitante limpo e escolha **Entrar com conta local**.
 - **Serra abriu na primeira tentativa.** Confira os membros da Serra e restaure o estado inicial. Faça outra tentativa em uma sessão nova.
 - **A troca continuou indisponível.** Confirme a presença de `sofia` em **Members** da Serra no realm `plataforma`. Inicie outra troca no Painel. Se a sessão de login expirou, entre novamente.

@@ -20,7 +20,11 @@ p { color: #536b7a; margin: 10px 0 0; font-size: 17px }
 .eyebrow { text-transform: uppercase; color: #05766d; font-weight: 700; font-size: 13px; letter-spacing: .13em; margin-bottom: 20px }
 .button { display: inline-flex; background: #006c64; color: white; padding: 15px 20px; text-decoration: none; font-weight: 650; border-radius: 12px; gap: 12px; justify-content: center }
 .button:hover { background: #00554f }
-.local { display: block; margin-top: 22px; color: #285b68; font-size: 14px; width: fit-content; text-underline-offset: 4px }
+.access { display: grid; gap: 8px; margin-top: 24px; font-size: 16px }
+.access strong { font-size: 15px }
+.access .button { justify-content: space-between }
+.button.local { color: #114a74; background: #e7f2fc; border: 1px solid #8eb5d7 }
+.button.local:hover { background: #d0e6fa }
 .art, .orbit, .cross, .paper b, .tile { display: grid; place-items: center }
 .art { overflow: hidden; background: radial-gradient(at 90% 8%, #168b84, transparent 76%), #10394c }
 .orbit { width: 315px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #90eddf60; box-shadow: 0 0 0 50px #66e9d511, 0 0 0 100px #8df9e60d }

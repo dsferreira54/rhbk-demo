@@ -1,2 +1,9 @@
 ingressDomain: ""
 image: registry.redhat.io/ubi9/nodejs-22:latest
+# Seed memberships once. The presenter manages subsequent changes in Keycloak.
+initialClinicGroups:
+  vale:
+    rosa: [lia]
+    iris: [leo]
+  serra:
+    sol: []

@@ -151,6 +151,20 @@ for (const clientId of ['painel-operadora', 'portal-guias']) {
     }
   })
   const path = `/${platform}/clients/${app.id}`
+  if (clientId === 'portal-guias') {
+    const mappers = path + '/protocol-mappers/models'
+    const mapper = {
+      name: 'Grupos de clínicas', protocol: 'openid-connect',
+      protocolMapper: 'oidc-group-membership-mapper',
+      config: {
+        'claim.name': 'groups', 'full.path': 'true', 'access.token.claim': 'true',
+        'id.token.claim': 'false', 'userinfo.token.claim': 'false', 'introspection.token.claim': 'false'
+      }
+    }
+    const existing = (await api(mappers)).find(item => item.name === mapper.name)
+    if (existing) await api(`${mappers}/${existing.id}`, 'PUT', { ...mapper, id: existing.id })
+    else await api(mappers, 'POST', mapper)
+  }
   const scopes = await api(`/${platform}/client-scopes`)
   const orgScope = scopes.find(scope => scope.name === 'organization')
   if (!orgScope) throw Error('Escopo organization ausente')
@@ -218,4 +232,35 @@ for (const [user, assigned] of [
   const mapping = `/${platform}/users/${user.id}/role-mappings/clients/${resource.id}`
   if (!(await api(mapping)).some(r => r.id === assigned.id)) await api(mapping, 'POST', [assigned])
 }
-console.log('Identidades, organização e clientes configurados.')
+const groups = `/${platform}/groups`
+async function ensureGroup(name, parent) {
+  const path = parent ? `${groups}/${parent.id}/children` : groups
+  const find = async () => (await api(`${path}?search=${encodeURIComponent(name)}&exact=true`))
+    .find(group => group.name === name)
+  const existing = await find()
+  if (existing) return existing
+  await api(path, 'POST', { name })
+  const created = await find()
+  if (!created) throw Error('Grupo ausente: ' + name)
+  return created
+}
+
+// Mark each leaf only after all initial assignments have succeeded. A retry can
+// finish an interrupted seed without reverting later grants or revocations.
+const clinics = await ensureGroup('clinicas')
+for (const [alias, children] of Object.entries(JSON.parse(process.env.INITIAL_CLINIC_GROUPS))) {
+  const operator = await ensureGroup(alias, clinics)
+  for (const [name, members] of Object.entries(children)) {
+    const leaf = await ensureGroup(name, operator)
+    const path = `${groups}/${leaf.id}`
+    const group = await api(path)
+    if (group.attributes?.['demo.seeded']?.includes('true')) continue
+    for (const member of members) {
+      const user = (await api(`/${platform}/users?username=${encodeURIComponent(member)}&exact=true`))[0]
+      if (!user) throw Error('Usuário inicial de clínica ausente')
+      await api(`/${platform}/users/${user.id}/groups/${leaf.id}`, 'PUT')
+    }
+    await api(path, 'PUT', { name, attributes: { ...group.attributes, 'demo.seeded': ['true'] } })
+  }
+}
+console.log('Identidades, organizações, grupos e clientes configurados.')

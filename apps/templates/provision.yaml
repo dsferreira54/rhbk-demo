@@ -35,6 +35,8 @@ spec:
             - secretRef:
                 name: rhbk-auditor
           env:
+            - name: INITIAL_CLINIC_GROUPS
+              value: {{ .Values.initialClinicGroups | toJson | quote }}
             - name: DOMAIN
               value: {{ required "ingressDomain must be set" .Values.ingressDomain | quote }}
             - name: KC_USER

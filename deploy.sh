@@ -213,4 +213,17 @@ echo "Roteiro: $PWD/docs/cenario-2.local.md"
     mv "$guide" docs/cenario-3.local.md
 )
 echo "Roteiro: $PWD/docs/cenario-3.local.md"
+(
+    umask 077
+    guide=$(mktemp docs/.cenario-4.XXXXXX)
+    trap 'rm -f "$guide"' EXIT
+    oc get secret rhbk-auditor -n "$namespace" -o json |
+        jq -er --arg domain "$domain" --rawfile guide docs/cenario-4.md '
+            .data as $account | $guide |
+            gsub("INGRESS_DOMAIN"; $domain) |
+            gsub("SENHA_RAFA"; ($account.RAFA_PASSWORD | @base64d))
+        ' > "$guide"
+    mv "$guide" docs/cenario-4.local.md
+)
+echo "Roteiro: $PWD/docs/cenario-4.local.md"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

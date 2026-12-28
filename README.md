@@ -8,6 +8,8 @@ O [cenário 2](docs/cenario-2.md) mostra como conceder uma segunda organização
 
 O [cenário 3](docs/cenario-3.md) mostra duas clínicas com o mesmo papel e acesso a guias diferentes. Execute `./deploy.sh` para gerar o Secret `rhbk-prestadores` e abra `docs/cenario-3.local.md` para ensaiar com os links e as senhas do cluster. Use `node tests/smoke/guides.cjs` para verificar os dois perfis no Chrome.
 
+No [cenário 4](docs/cenario-4.md), Rafa consulta a guia 103 com a senha e usa TOTP para poder confirmar a revisão. Execute `./deploy.sh` para provisionar `rhbk-auditor`, abra `docs/cenario-4.local.md` e rode `node scripts/rafa.cjs` em um terminal privado. O teste `node tests/smoke/step-up.cjs` verifica o bloqueio antes do segundo fator, a confirmação e a recusa para outro papel. O gerador de códigos no computador do apresentador serve apenas para o laboratório.
+
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
 ## Trocar de conta e repetir a demonstração

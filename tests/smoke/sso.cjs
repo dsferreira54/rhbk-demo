@@ -65,6 +65,31 @@ async function run(browser) {
     assert.equal(requests.at(-1).prompt, 'none')
     assert.equal(requests.filter(req => req.client === 'broker-plataforma').length, local ? 0 : 1)
     console.log('SSO validado com dois clientes, PKCE e sessões de aplicação distintas.')
+    const [source, other] = local ? [next, page] : [page, next]
+    const previousCookies = await context.cookies([panel, portal])
+    await source.bringToFront()
+    await source.getByRole('button', {name: 'Sair', exact: true}).click()
+    await source.getByText('Boas-vindas').waitFor()
+    assert.equal(source.url(), panel)
+    const remaining = await context.cookies([panel, portal])
+    assert.ok(!remaining.some(c => ['__Host-session', '__Host-login'].includes(c.name)))
+    // The previous session cookies should also be unusable on the server.
+    for (const root of [panel, portal]) {
+      const old = previousCookies.find(c => c.name === '__Host-session' && c.domain === new URL(root).hostname)
+      assert.ok(old)
+      const check = await fetch(root + 'session', { headers: {cookie: `${old.name}=${old.value}`} })
+      assert.equal(check.status, 200)
+      assert.equal(await check.text(), '')
+    }
+    await other.bringToFront()
+    await other.getByText('Boas-vindas').waitFor()
+    await other.goto(portal)
+    await other.getByText('Entre pelo Painel').waitFor()
+    await source.bringToFront()
+    await source.getByText(local ? 'Entrar com conta local' : 'Entrar com a Operadora Vale').click()
+    await source.locator('#username').waitFor()
+    assert.equal(new URL(source.url()).pathname, `/realms/${realm}/protocol/openid-connect/auth`)
+    console.log('Saída pelo', local ? 'Portal' : 'Painel', 'validada nas duas abas. Novo login exigido.')
   } finally { await context.close() }
 }
 

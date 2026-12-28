@@ -47,14 +47,18 @@ async function client(realm, clientId, redirectUris, extra = {}) {
   return lookup()
 }
 
-const broker = await client(upstream, 'broker-plataforma',
-  [`${base}/realms/${platform}/broker/vale/endpoint`], { publicClient: false })
+const brokerEndpoint = `${base}/realms/${platform}/broker/vale/endpoint`
+const broker = await client(upstream, 'broker-plataforma', [brokerEndpoint], {
+  publicClient: false, attributes: { 'post.logout.redirect.uris': brokerEndpoint + '/logout_response' }
+})
 const secret = await api(`/${upstream}/clients/${broker.id}/client-secret`)
 const provider = {
   alias: 'vale', displayName: 'Operadora Vale', providerId: 'oidc', enabled: true,
   config: {
     issuer, clientId: broker.clientId, clientSecret: secret.value,
     authorizationUrl: `${issuer}/protocol/openid-connect/auth`,
+    logoutUrl: `${issuer}/protocol/openid-connect/logout`,
+    backchannelSupported: 'false', sendIdTokenOnLogout: 'true',
     tokenUrl: `${issuer}/protocol/openid-connect/token`,
     userInfoUrl: `${issuer}/protocol/openid-connect/userinfo`,
     jwksUrl: `${issuer}/protocol/openid-connect/certs`,
@@ -73,8 +77,16 @@ if (!(await api(roles)).some(r => r.name === role)) await api(roles, 'POST', { n
 const operation = await api(`${roles}/${role}`)
 
 for (const clientId of ['painel-operadora', 'portal-guias']) {
-  const app = await client(platform, clientId, [`https://${clientId}.${DOMAIN}/callback`], {
-    publicClient: true, attributes: { 'pkce.code.challenge.method': 'S256' }
+  const origin = `https://${clientId}.${DOMAIN}`
+  const other = clientId === 'portal-guias' ? 'painel-operadora' : 'portal-guias'
+  const app = await client(platform, clientId, [origin + '/callback'], {
+    publicClient: true, frontchannelLogout: false,
+    attributes: {
+      'pkce.code.challenge.method': 'S256',
+      'post.logout.redirect.uris': `https://${other}.${DOMAIN}/signed-out`,
+      'backchannel.logout.url': origin + '/backchannel-logout',
+      'backchannel.logout.session.required': 'true'
+    }
   })
   const path = `/${platform}/clients/${app.id}`
   const scopes = await api(`/${platform}/client-scopes`)

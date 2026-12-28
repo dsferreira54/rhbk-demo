@@ -4,6 +4,7 @@ const escape = value => String(value).replaceAll('&','&amp;').replaceAll('<','&l
 const icons = {
   arrow: 'M4 12h16m-6-6 6 6-6 6',
   lock: 'M5 10h14v11H5z M8 10V7a4 4 0 0 1 8 0v3 M12 15v2',
+  exit: 'M10 4H4v16h6m-1-8h12m-5-5 5 5-5 5',
   pulse: 'M2 12h5l3-8 4 16 3-8h5',
   file: 'M5 3h9l5 5v13H5z M14 3v6h5 M9 13h6m-6 4h4',
   code: 'm7 7-5 5 5 5m10-10 5 5-5 5M14 4l-4 16',
@@ -26,6 +27,7 @@ function login() {
         <strong id="local-login">Sofia, Bia e Ana · Plataforma de Saúde</strong>
         <a class="button local" href="/login?local" aria-describedby="local-login">${icon('lock')} Entrar com conta local ${icon('arrow')}</a>
       </div>
+      <form method="post" action="/logout"><button class="reset">Encerrar sessão anterior</button></form>
     </div>
     <div class="art" aria-hidden="true"><div class="orbit"><div class="paper">
       <div class="cross">+</div><i></i><i></i><i></i><b>${icon('check')}</b>
@@ -98,7 +100,11 @@ export function render({ session, portal, error, domain }) {
     <html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
     <title>${title}</title><link rel="stylesheet" href="/style.css"></head>
     <body><header><div class="wrap"><div class="brand">${icon('pulse')}${title}</div>
-    ${session ? `<div class="user">${escape(session.name)}<small>${session.operator.name}</small></div>` : ''}
+    ${session ? `<div class="user">${escape(session.name)}<small>${session.operator.name}</small></div>
+      <form method="post" action="/logout">
+        <button class="button logout" title="Encerrar a sessão no Painel e no Portal">${icon('exit')} Sair</button>
+      </form>
+      <script defer src="/session.js" data-session="${session.app}" data-home="https://painel-operadora.${domain}/"></script>` : ''}
     </div></header><main class="wrap">${body}</main>
     <footer class="wrap">Ambiente de demonstração · Dados fictícios</footer></body></html>`
 }

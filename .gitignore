@@ -1,0 +1,8 @@
+.env
+.env.*
+*.key
+*.pem
+kubeconfig*
+*.kubeconfig
+*.log
+*.tgz

@@ -1,0 +1,37 @@
+# Create the service before Keycloak so the service CA can issue its TLS Secret.
+apiVersion: v1
+kind: Service
+metadata:
+  name: rhbk-https
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "-10"
+    service.beta.openshift.io/serving-cert-secret-name: rhbk-tls
+spec:
+  selector:
+    app: keycloak
+    app.kubernetes.io/instance: rhbk
+    app.kubernetes.io/managed-by: keycloak-operator
+  ports:
+    - name: https
+      port: 8443
+      targetPort: 8443
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: rhbk
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+    haproxy.router.openshift.io/set-forwarded-headers: replace
+spec:
+  host: rhbk-demo.{{ required "ingressDomain must be set" .Values.ingressDomain }}
+  to:
+    kind: Service
+    name: rhbk-https
+  port:
+    targetPort: https
+  tls:
+    termination: reencrypt
+    insecureEdgeTerminationPolicy: Redirect

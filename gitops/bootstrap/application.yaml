@@ -1,0 +1,38 @@
+apiVersion: template.openshift.io/v1
+kind: Template
+metadata:
+  name: rhbk-demo-application
+parameters:
+  - name: COMPONENT
+    required: true
+  - name: INGRESS_DOMAIN
+    required: true
+objects:
+  - apiVersion: argoproj.io/v1alpha1
+    kind: Application
+    metadata:
+      name: rhbk-demo-${COMPONENT}
+      namespace: openshift-gitops
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/dsferreira54/rhbk-demo.git
+        targetRevision: main
+        path: gitops/${COMPONENT}
+        helm:
+          parameters:
+            - name: ingressDomain
+              value: ${INGRESS_DOMAIN}
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: rhbk-demo
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+        retry:
+          limit: 6
+          backoff:
+            duration: 10s
+            factor: 2
+            maxDuration: 2m

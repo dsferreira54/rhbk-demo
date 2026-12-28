@@ -1,0 +1,5 @@
+# Set by deploy.sh from the current cluster.
+ingressDomain: ""
+postgresql:
+  image: registry.redhat.io/rhel9/postgresql-16:1-1754433677
+  storage: 2Gi

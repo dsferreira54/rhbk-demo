@@ -1,0 +1,29 @@
+apiVersion: k8s.keycloak.org/v2alpha1
+kind: Keycloak
+metadata:
+  name: rhbk
+  namespace: {{ .Release.Namespace }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  instances: 1
+  hostname:
+    hostname: rhbk-demo.{{ required "ingressDomain must be set" .Values.ingressDomain }}
+  http:
+    httpEnabled: false
+    tlsSecret: rhbk-tls
+  ingress:
+    enabled: false
+  proxy:
+    headers: xforwarded
+  db:
+    vendor: postgres
+    host: postgresql
+    port: 5432
+    database: keycloak
+    usernameSecret:
+      name: rhbk-database
+      key: POSTGRESQL_USER
+    passwordSecret:
+      name: rhbk-database
+      key: POSTGRESQL_PASSWORD

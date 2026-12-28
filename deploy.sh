@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+
+namespace=rhbk-demo
+gitops=openshift-gitops
+timeout=${DEPLOY_TIMEOUT_SECONDS:-900}
+for command in oc jq git curl openssl; do
+    command -v "$command" >/dev/null || { echo "Missing command: $command" >&2; exit 1; }
+done
+[[ $timeout =~ ^[1-9][0-9]*$ ]] || { echo "Invalid timeout" >&2; exit 1; }
+
+oc whoami
+oc whoami --show-server
+domain=$(oc get ingresses.config.openshift.io cluster -o jsonpath='{.spec.domain}')
+[[ -n $domain ]] || { echo "Missing cluster ingress domain" >&2; exit 1; }
+echo "Demo hostname: rhbk-demo.$domain"
+
+wait_for() {
+    local message=$1 deadline=$((SECONDS + timeout))
+    shift
+    echo "Waiting for $message..."
+    until "$@"; do
+        if (( SECONDS >= deadline )); then
+            echo "Timeout waiting for $message" >&2
+            oc get applications.argoproj.io -n "$gitops" >&2 || true
+            oc get subscriptions.operators.coreos.com,csv,pods -n "$namespace" >&2 || true
+            return 1
+        fi
+        sleep 5
+    done
+}
+
+gitops_available() {
+    [[ $(oc get argocds.argoproj.io openshift-gitops -n "$gitops" \
+        -o jsonpath='{.status.phase}' 2>/dev/null) == Available ]]
+}
+
+app_ready() {
+    oc get applications.argoproj.io "$1" -n "$gitops" -o json |
+        jq -e --arg revision "$2" '
+            .status.sync.revision == $revision and
+            .status.sync.status == "Synced" and
+            .status.health.status == "Healthy" and
+            .status.operationState.phase == "Succeeded"
+        ' >/dev/null
+}
+
+deploy_application() {
+    local component=$1 app="rhbk-demo-$1" repo revision
+    oc process --local -f gitops/bootstrap/application.yaml \
+        -p COMPONENT="$component" -p INGRESS_DOMAIN="$domain" |
+        oc apply -n "$gitops" -f -
+    repo=$(oc get applications.argoproj.io "$app" -n "$gitops" -o jsonpath='{.spec.source.repoURL}')
+    revision=$(git ls-remote --exit-code "$repo" refs/heads/main | cut -f1)
+    oc annotate applications.argoproj.io "$app" -n "$gitops" \
+        argocd.argoproj.io/refresh=hard --overwrite
+    wait_for "$app at $revision" app_ready "$app" "$revision"
+}
+
+operator_ready() {
+    local csv
+    csv=$(oc get subscriptions.operators.coreos.com rhbk-operator -n "$namespace" \
+        -o jsonpath='{.status.installedCSV}') || return 1
+    [[ -n $csv ]] && [[ $(oc get csv "$csv" -n "$namespace" -o jsonpath='{.status.phase}') == Succeeded ]]
+}
+
+# Reuse a cluster-wide GitOps installation, including one still starting up.
+existing=$(oc get subscriptions.operators.coreos.com -A -o json |
+    jq -r '.items[] | select(.spec.name == "openshift-gitops-operator") | .metadata.namespace')
+if [[ -z $existing ]]; then
+    oc apply -f gitops/bootstrap/gitops.yaml
+else
+    echo "Reusing OpenShift GitOps in $existing"
+fi
+wait_for "default Argo CD instance" gitops_available
+oc apply -f gitops/bootstrap/namespace.yaml
+deploy_application operators
+wait_for "RHBK CSV in $namespace" operator_ready
+oc wait --for=condition=Established crd/keycloaks.k8s.keycloak.org --timeout="${timeout}s"
+oc rollout status deployment/rhbk-operator -n "$namespace" --timeout="${timeout}s"
+
+# Generate once, without putting the password in Git, arguments or terminal output.
+if [[ -z $(oc get secret rhbk-database -n "$namespace" --ignore-not-found -o name) ]]; then
+    openssl rand -hex 32 | tr -d '\n' |
+        oc create secret generic rhbk-database -n "$namespace" \
+            --from-literal=POSTGRESQL_USER=keycloak \
+            --from-literal=POSTGRESQL_DATABASE=keycloak \
+            --from-file=POSTGRESQL_PASSWORD=/dev/stdin
+fi
+
+deploy_application workloads
+oc wait --for=condition=Ready keycloaks.k8s.keycloak.org/rhbk -n "$namespace" --timeout="${timeout}s"
+bash tests/smoke/discovery.sh
+echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

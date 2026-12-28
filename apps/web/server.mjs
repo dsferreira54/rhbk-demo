@@ -62,7 +62,7 @@ async function callback(req, res, url) {
     issuer, audience: 'guias-api', algorithms: ['RS256'], requiredClaims: ['exp', 'sub', 'sid']
   })
   if (payload.typ !== 'Bearer' || payload.azp !== CLIENT_ID || payload.sub !== profile.sub ||
-      !Object.hasOwn(payload.organization ?? {}, 'vale') ||
+      !Array.isArray(payload.organization) || !payload.organization.includes('vale') ||
       !payload.resource_access?.['guias-api']?.roles?.includes('operacao-interna')) {
     throw Error('access_denied')
   }

@@ -1,10 +1,12 @@
 # Red Hat build of Keycloak no OpenShift
 
-Laboratório GitOps para clusters descartáveis. A primeira fase instala OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação. O teste inicial usa o discovery OIDC do realm `master`. As aplicações e os realms dos cenários entram nas fases seguintes.
+Laboratório GitOps para clusters descartáveis. O [cenário 1](docs/cenario-1.md) demonstra brokering OIDC e SSO entre o Painel da Operadora e o Portal de Guias. Após o deploy, abra `docs/cenario-1.local.md` para seguir o roteiro com os links do cluster e as credenciais públicas de demonstração.
+
+A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
 ## Subir o laboratório
 
-Use uma sessão `oc` de administrador no OpenShift, com acesso ao catálogo `redhat-operators`, às imagens de `registry.redhat.io`, ao GitHub e a uma StorageClass padrão. O ambiente local usa Bash, oc, Git, OpenSSL, jq e curl com suporte a `--retry-all-errors`. Helm é necessário para validação local dos charts. O Argo CD renderiza os charts publicados em `main`.
+Use uma sessão `oc` de administrador no OpenShift, com acesso ao catálogo `redhat-operators`, às imagens de `registry.redhat.io`, ao GitHub e a uma StorageClass padrão. Os pods precisam acessar as Routes HTTPS do cluster e `registry.npmjs.org` para instalar as dependências do arquivo de lock. O ambiente local usa Bash, oc, Git, OpenSSL, jq e curl com suporte a `--retry-all-errors`. Helm é necessário para validação local dos charts. O Argo CD renderiza os charts publicados em `main`.
 
 ```bash
 git clone https://github.com/dsferreira54/rhbk-demo.git
@@ -26,12 +28,18 @@ O bootstrap instala o operador OpenShift GitOps no canal `latest` quando ainda n
 | `rhbk-demo-workloads` | -10 | Service de HTTPS com certificado da service CA do OpenShift, PostgreSQL e seu Service |
 | `rhbk-demo-workloads` | 0 | Keycloak com conexão ao banco e TLS interno |
 | `rhbk-demo-workloads` | 10 | Route com TLS reencrypt e redirecionamento de HTTP para HTTPS |
+| `rhbk-demo-modules` | -20 | ConfigMaps do provisionamento e do código dos módulos |
+| `rhbk-demo-modules` | -10 | Job de sincronização dos realms, clientes, provedor, organização e usuários |
+| `rhbk-demo-modules` | 0 | Deployments e Services do Painel e do Portal |
+| `rhbk-demo-modules` | 10 | Routes HTTPS dos dois módulos |
 
 As waves ordenam recursos dentro de cada Application. Entre as duas, o script verifica o CSV no namespace da demo, o CRD estabelecido e o rollout do operador. Isso também cobre clusters que já têm o CRD disponível. O bootstrap gera a senha de banco diretamente no Secret `rhbk-database` na primeira execução e a reutiliza nas próximas. O operador gera a credencial administrativa inicial. Mantenha o Secret do banco e o volume juntos durante a vida do ambiente.
 
 Se o PVC `data-postgresql-0` existir e o Secret `rhbk-database` estiver ausente, o script interrompe a execução. Restaure o Secret correspondente ao volume antes de repetir o deploy.
 
-Ambas as Applications usam `prune` e `selfHeal`. Publique alterações nos charts na branch `main` para reconciliar o ambiente. Mudanças em `deploy.sh` e `gitops/bootstrap/` exigem executar o script novamente. O manifesto `gitops.yaml` só é aplicado na instalação inicial do GitOps. A variável `DEPLOY_TIMEOUT_SECONDS` ajusta o tempo máximo de cada espera, com valor padrão de 900 segundos.
+O teste de discovery do realm `master` precede a instalação dos módulos. O Job do chart `apps/` usa o Secret inicial `rhbk-initial-admin` para chamar a API administrativa. Ele cria os realms `operadora-vale` e `plataforma`, configura o broker e preserva as senhas das contas já existentes. Mantenha essa credencial inicial válida no laboratório. Uma sincronização completa da Application de módulos reaplica o provisionamento. Alterações feitas apenas no console do Keycloak ficam fora da detecção de diferenças do Argo CD.
+
+As três Applications usam `prune` e `selfHeal`. Publique alterações nos charts na branch `main` para reconciliar o ambiente. Mudanças em `deploy.sh` e `gitops/bootstrap/` exigem executar o script novamente. O manifesto `gitops.yaml` só é aplicado na instalação inicial do GitOps. A variável `DEPLOY_TIMEOUT_SECONDS` ajusta o tempo máximo de cada espera, com valor padrão de 900 segundos.
 
 ## Validar e acessar
 
@@ -44,7 +52,15 @@ oc get keycloaks.k8s.keycloak.org rhbk -n rhbk-demo
 ./tests/smoke/discovery.sh
 ```
 
-Espere as duas Applications em `Synced` e `Healthy`, o CSV do RHBK em `Succeeded` e o Keycloak em `Ready`. O teste confere certificado HTTPS, issuer e endpoints OIDC públicos. Para abrir o console administrativo, use a URL impressa ao final e consulte o Secret `rhbk-initial-admin` no namespace da demo pelo console do OpenShift. Mantenha o conteúdo das credenciais fora de logs, gravações e commits.
+Espere as três Applications em `Synced` e `Healthy`, o CSV do RHBK em `Succeeded` e o Keycloak em `Ready`. O teste confere certificado HTTPS, issuer e endpoints OIDC públicos. Para abrir o console administrativo, use a URL impressa ao final e consulte o Secret `rhbk-initial-admin` no namespace da demo pelo console do OpenShift. Mantenha as credenciais administrativas fora de logs, gravações e commits.
+
+Para ensaiar o login automaticamente, use Node.js 22 ou superior e Google Chrome. Na raiz do repositório, instale Playwright localmente e execute os dois fluxos em perfis temporários.
+
+```bash
+npm install --no-save --package-lock=false playwright
+node tests/smoke/sso.cjs
+node tests/smoke/sso.cjs --local
+```
 
 Se a Subscription ainda indicar `InstallPlanPending` com o CSV já atualizado e o InstallPlan em `Complete`, o bootstrap registra o plano na anotação `rhbk-demo-completed-plan` da Subscription da demo. Isso solicita uma nova avaliação pelo OLM e preserva a configuração do operador. O script verifica a saúde do operador novamente após a inicialização do Keycloak.
 
@@ -53,6 +69,7 @@ Para investigar uma sincronização, consulte as condições da Application e os
 ```bash
 oc describe applications.argoproj.io rhbk-demo-operators -n openshift-gitops
 oc describe applications.argoproj.io rhbk-demo-workloads -n openshift-gitops
+oc describe applications.argoproj.io rhbk-demo-modules -n openshift-gitops
 oc get installplan -n rhbk-demo
 oc get events -n rhbk-demo --sort-by=.lastTimestamp
 oc get events -n openshift-gitops-operator --sort-by=.lastTimestamp
@@ -65,6 +82,7 @@ bash -n deploy.sh
 bash -n tests/smoke/discovery.sh
 helm lint gitops/operators
 helm lint gitops/workloads --set-string ingressDomain=apps.example.test
+helm lint apps --set-string ingressDomain=apps.example.test
 helm template rhbk-demo-operators gitops/operators -n rhbk-demo
 helm template rhbk-demo-workloads gitops/workloads -n rhbk-demo --set-string ingressDomain=apps.example.test
 ```

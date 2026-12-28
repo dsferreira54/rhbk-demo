@@ -153,4 +153,11 @@ oc wait --for=condition=Ready keycloaks.k8s.keycloak.org/rhbk -n "$namespace" --
 wait_for "final operator health" app_ready rhbk-demo-operators "$revision"
 bash tests/smoke/discovery.sh
 deploy_application modules apps
+for module in painel-operadora portal-guias; do
+    curl --fail --silent --show-error --retry 12 --retry-delay 5 --retry-all-errors \
+        --connect-timeout 5 --max-time 15 "https://$module.$domain/health" -o /dev/null
+    echo "https://$module.$domain/"
+done
+sed "s/INGRESS_DOMAIN/$domain/g" docs/cenario-1.md > docs/cenario-1.local.md
+echo "Roteiro: $PWD/docs/cenario-1.local.md"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

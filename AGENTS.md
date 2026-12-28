@@ -7,7 +7,7 @@ Este monorepo mantém um laboratório reutilizável de Red Hat build of Keycloak
 - `deploy.sh` usa a sessão ativa do oc para o bootstrap, trata as dependências entre Applications e valida o resultado.
 - `gitops/bootstrap/` guarda os recursos iniciais do OpenShift GitOps, namespace da demo, RBAC e definição das Applications.
 - `gitops/operators/` e `gitops/workloads/` são charts Helm reconciliados pelo Argo CD. O primeiro instala o operador do Keycloak. O segundo descreve a instância, o PostgreSQL e a exposição HTTPS.
-- `apps/<componente>/` receberá o código-fonte e a definição de build de cada aplicação quando o cenário correspondente entrar em escopo. Mantenha os manifests de execução nos charts.
+- `apps/` é o chart dos módulos. Mantenha o código compartilhado em `apps/web/`, o provisionamento em `apps/provision/` e os manifests em `apps/templates/`. Registre o roteiro de cada cenário em `docs/`.
 - `tests/smoke/` concentra as verificações pós-deploy. Mantenha o README coerente com a fase implementada.
 
 ## Fluxo de trabalho
@@ -21,6 +21,6 @@ Este monorepo mantém um laboratório reutilizável de Red Hat build of Keycloak
 ## Reutilização
 
 - Use conteúdo genérico, dados fictícios e exemplos neutros. Exclua nomes de clientes, detalhes comerciais, dados pessoais, domínios específicos de clusters e material de reuniões de arquivos, exemplos, commits e logs publicados.
-- Gere credenciais no ambiente de destino ou use Secrets existentes. Mantenha tokens, senhas, kubeconfigs e chaves fora do Git e das saídas compartilhadas.
+- Gere credenciais no ambiente de destino ou use Secrets existentes. Mantenha tokens, senhas, kubeconfigs e chaves fora do Git e das saídas compartilhadas. O cenário 1 tem uma exceção autorizada para as senhas públicas das personas fictícias `marina` e `ensaio`.
 - Toda instalação deve funcionar após trocar de cluster. Derive o domínio de ingress via oc e use a StorageClass padrão. Preserve credenciais e dados entre reexecuções.
 - Mantenha a demo isolada em `rhbk-demo`. Use permissões de escopo limitado. Deixe exclusão de dados e reset destrutivo para solicitação explícita.

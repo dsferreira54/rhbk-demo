@@ -4,6 +4,8 @@ Para conhecer a história da demonstração, abra o [Guia 0](docs/guia-0.html) n
 
 Laboratório GitOps para clusters descartáveis. O [cenário 1](docs/cenario-1.md) demonstra brokering OIDC e SSO entre o Painel da Operadora e o Portal de Guias. Após o deploy, abra `docs/cenario-1.local.md` para seguir o roteiro com os links do cluster e as credenciais públicas de demonstração.
 
+O [cenário 2](docs/cenario-2.md) mostra como conceder uma segunda organização a Sofia pelo Console do Keycloak. O deploy gera `docs/cenario-2.local.md` com links e senhas locais das analistas. O arquivo fica fora do Git. Em instalações da primeira versão, execute `./deploy.sh` para criar o Secret `rhbk-analistas` necessário ao Job.
+
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
 ## Subir o laboratório
@@ -41,6 +43,8 @@ Se o PVC `data-postgresql-0` existir e o Secret `rhbk-database` estiver ausente,
 
 O teste de discovery do realm `master` precede a instalação dos módulos. O Job do chart `apps/` usa o Secret inicial `rhbk-initial-admin` para chamar a API administrativa. Ele cria os realms `operadora-vale` e `plataforma`, configura o broker e preserva as senhas das contas já existentes. Mantenha essa credencial inicial válida no laboratório. Uma sincronização completa da Application de módulos reaplica o provisionamento. Alterações feitas apenas no console do Keycloak ficam fora da detecção de diferenças do Argo CD.
 
+No realm `plataforma`, o Job mantém Sofia na Vale e Bia nas duas operadoras. O apresentador controla o vínculo adicional de Sofia com a Serra. O bootstrap gera as senhas das analistas uma vez. Preserve o Secret `rhbk-analistas` junto com o banco. As sessões dos módulos residem na memória de cada réplica. Comece o ensaio após o rollout, em perfis de navegador limpos.
+
 As três Applications usam `prune` e `selfHeal`. Publique alterações nos charts na branch `main` para reconciliar o ambiente. Mudanças em `deploy.sh` e `gitops/bootstrap/` exigem executar o script novamente. O manifesto `gitops.yaml` só é aplicado na instalação inicial do GitOps. A variável `DEPLOY_TIMEOUT_SECONDS` ajusta o tempo máximo de cada espera, com valor padrão de 900 segundos.
 
 ## Validar e acessar
@@ -63,6 +67,8 @@ npm install --no-save --package-lock=false playwright
 node tests/smoke/sso.cjs
 node tests/smoke/sso.cjs --local
 ```
+
+Com a sessão `oc` do laboratório e acesso aos dois Secrets de login, execute `node tests/smoke/organizations.cjs` antes da apresentação. O teste usa o Console em inglês e um perfil separado para o Painel. Ele para se Sofia já estiver na Serra. Caso contrário, testa a recusa, adiciona o vínculo, verifica as duas filas, remove o vínculo criado, confirma a recusa e testa a conta de reserva.
 
 Se a Subscription ainda indicar `InstallPlanPending` com o CSV já atualizado e o InstallPlan em `Complete`, o bootstrap registra o plano na anotação `rhbk-demo-completed-plan` da Subscription da demo. Isso solicita uma nova avaliação pelo OLM e preserva a configuração do operador. O script verifica a saúde do operador novamente após a inicialização do Keycloak.
 

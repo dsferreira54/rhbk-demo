@@ -169,4 +169,18 @@ for module in painel-operadora portal-guias; do
 done
 sed "s/INGRESS_DOMAIN/$domain/g" docs/cenario-1.md > docs/cenario-1.local.md
 echo "Roteiro: $PWD/docs/cenario-1.local.md"
+(
+    umask 077
+    guide=$(mktemp docs/.cenario-2.XXXXXX)
+    trap 'rm -f "$guide"' EXIT
+    oc get secret rhbk-analistas -n "$namespace" -o json |
+        jq -er --arg domain "$domain" --rawfile guide docs/cenario-2.md '
+            .data as $accounts | $guide |
+            gsub("INGRESS_DOMAIN"; $domain) |
+            gsub("SENHA_SOFIA"; ($accounts.SOFIA_PASSWORD | @base64d)) |
+            gsub("SENHA_BIA"; ($accounts.BIA_PASSWORD | @base64d))
+        ' > "$guide"
+    mv "$guide" docs/cenario-2.local.md
+)
+echo "Roteiro: $PWD/docs/cenario-2.local.md"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

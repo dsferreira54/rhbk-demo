@@ -8,3 +8,4 @@ kubeconfig*
 *.tgz
 node_modules/
 docs/*.local.md
+docs/.cenario-2.*

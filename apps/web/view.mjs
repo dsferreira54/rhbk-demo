@@ -25,7 +25,7 @@ function login() {
         <a class="button" href="/login" aria-describedby="vale-login">${icon('lock')} Entrar com a Operadora Vale ${icon('arrow')}</a>
       </div>
       <div class="access">
-        <strong id="local-login">Sofia, Bia, Ana, Lia e Leo · Plataforma de Saúde</strong>
+        <strong id="local-login">Sofia, Bia, Ana, Lia, Leo e Rafa · Plataforma de Saúde</strong>
         <a class="button local" href="/login?local" aria-describedby="local-login">${icon('lock')} Entrar com conta local ${icon('arrow')}</a>
       </div>
       <form method="post" action="/logout"><button class="reset">Encerrar sessão anterior</button></form>
@@ -75,11 +75,26 @@ function queue(session, entries) {
   </section>` : ''}`
 }
 
-function guideDetail({ guide, diagnostic }) {
+function reviewPanel({ acr, elevated, at }) {
+  const result = at ? 'Revisão registrada' : elevated ? 'Identidade confirmada' : 'Confirme sua identidade para concluir a revisão'
+  const description = at ? `Registro do auditor em ${new Date(at).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo'})} (Brasília).`
+    : elevated ? 'A guia continua pendente até você confirmar a revisão.'
+      : 'Use o código temporário do autenticador para avançar. A guia permanece pendente durante a verificação.'
+  return `<section class="review">
+    <div class="eyebrow">Auditor · Operadora Vale · ACR ${escape(acr ?? 'indisponível')}</div>
+    <h2>${result}</h2><p>${description}</p>
+    ${at ? '' : `<form method="post" action="${elevated ? '/api/guias/103/revisao' : '/guias/103/identidade'}">
+      <button class="button">${icon(elevated ? 'check' : 'lock')} ${elevated ? 'Confirmar revisão' : 'Verificar identidade'}</button>
+    </form>`}
+  </section>`
+}
+
+function guideDetail({ guide, diagnostic, review }) {
   return `<section class="card copy">
     ${guide ? `<h1>GUIA-DEMO-${guide.id}</h1><p>${guide.label} · ${guide.status}</p>` :
       '<h1>Guia indisponível</h1><p>Esta consulta não retornou dados.</p>'}
-    <a class="button" href="/">Voltar à fila ${icon('arrow')}</a>
+    ${review ? reviewPanel(review) : ''}
+    <a class="button${review ? ' local' : ''}" href="/">Voltar à fila ${icon('arrow')}</a>
   </section>
   ${diagnostic ? `<details class="card">
     <summary>Diagnóstico do ensaio</summary>
@@ -94,7 +109,8 @@ function identity(session) {
       'Cliente OIDC': session.client, 'Organização': session.operator.alias,
       'ID interno': session.operator.id, 'Escopo solicitado': 'organization:' + session.operator.alias,
       'Sessão SSO': session.sso, 'Sessão da aplicação': session.app,
-      'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': session.role
+      'Emissor': session.issuer, 'Audiência da API': 'guias-api', 'Papel': session.role,
+      ...(session.role === 'auditor' ? { 'ACR do token de acesso': session.acr ?? 'indisponível' } : {})
     }).map(([label, value]) => `<div><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
     <p>Os códigos de sessão são resumos para comparação.</p>
   </details>`

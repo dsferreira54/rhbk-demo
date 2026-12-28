@@ -13,6 +13,7 @@ export const examples = ['101', '102', '201']
 export function guideRole(payload) {
   const roles = payload.resource_access?.['guias-api']?.roles
   if (roles?.includes('prestador')) return 'prestador'
+  if (roles?.includes('auditor')) return 'auditor'
   if (roles?.includes('operacao-interna')) return 'operacao-interna'
   return null
 }
@@ -27,4 +28,10 @@ export function decideGuide(actor, guide) {
 
 export function listGuides(actor) {
   return guides.filter(guide => decideGuide(actor, guide) === 'permitido')
+}
+
+export const reviewGuide = guides.find(guide => guide.id === '103')
+
+export function canReview(actor) {
+  return actor.role === 'auditor' && decideGuide(actor, reviewGuide) === 'permitido'
 }

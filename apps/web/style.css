@@ -35,6 +35,10 @@ p { color: #536b7a; margin: 10px 0 0; font-size: 17px }
 .queue a { color: #006c64; font-weight: 650 }
 .rehearsal { padding: clamp(20px, 4vw, 36px) }
 .rehearsal nav { display: flex; flex-wrap: wrap; gap: 10px }
+.review { margin: 20px 0; padding: 24px; background: #eff8f7; border-left: 4px solid #00786f; border-radius: 12px }
+.review .eyebrow { margin-bottom: 10px }
+.review p { max-width: 62ch; margin: 10px 0 18px }
+.review button { border: none; font: inherit; font-weight: 650; cursor: pointer }
 .art, .orbit, .cross, .paper b, .tile { display: grid; place-items: center }
 .art { overflow: hidden; background: radial-gradient(at 90% 8%, #168b84, transparent 76%), #10394c }
 .orbit { width: 315px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #90eddf60; box-shadow: 0 0 0 50px #66e9d511, 0 0 0 100px #8df9e60d }

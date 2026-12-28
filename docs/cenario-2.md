@@ -37,7 +37,7 @@ Use a cópia `docs/cenario-2.local.md` criada por `./deploy.sh`. Nela, os links 
 1. Antes de compartilhar a tela, abra o console web do OpenShift. Em **Workloads → Secrets**, escolha o projeto `rhbk-demo` e abra `rhbk-initial-admin`. Revele os campos apenas para entrar no Console do Keycloak. É a conta administrativa do Keycloak da demo.
 2. Na janela normal, use o link **Organizations** da tabela. Faça login. Confirme **Plataforma de Saúde** no alto à esquerda e `#/plataforma/organizations` no endereço. Se necessário, selecione o realm `plataforma` em **Manage realms** e abra **Organizations**.
 3. Clique em **Operadora Serra → Members**. Espere ver `bia`. Se `sofia` já aparecer, execute a restauração no final deste guia. Volte a **Organizations** e deixe a lista das duas operadoras aberta.
-4. Feche as janelas anônimas do cenário anterior. Copie o link **Login local de Sofia** para uma janela de visitante. Mantenha o guia e as senhas fora da janela compartilhada. Ao passar de Sofia para o administrador, troque a janela compartilhada também.
+4. No Painel ou no Portal do cenário anterior, clique em **Sair** e aguarde **Boas-vindas**. Copie o link **Login local de Sofia** para uma janela de visitante. Mantenha o guia e as senhas fora da janela compartilhada. Ao passar de Sofia para o administrador, troque a janela compartilhada também.
 
 ## 1. Entre como Sofia na Vale · 0:00–0:50
 
@@ -96,14 +96,14 @@ A fila ilustra a mudança de contexto. As regras por prestador e por guia na API
 1. No Console, confira **Plataforma de Saúde → Organizations → Operadora Serra → Members**. Verifique o nome da operadora antes de continuar.
 2. Marque **somente a linha de `sofia`**. Clique em **Remove member**. Na versão ensaiada, o botão remove o vínculo imediatamente. Se a sua versão pedir confirmação, confira a seleção antes de confirmar. Mantenha Bia na Serra e Sofia na Vale.
 3. Espere `sofia` desaparecer da lista da Serra. A conta continua em **Users**. No Painel, estando na Vale, peça a Serra mais uma vez. Confirme o aviso de acesso indisponível.
-4. Feche as janelas do perfil de teste. A próxima apresentação começa com um login limpo.
+4. Clique em **Sair** no canto superior direito do Painel ou do Portal. Aguarde **Boas-vindas**. A saída encerra a sessão nos dois módulos. O vínculo de Sofia com a Serra só muda pelo Console.
 
 O deploy preserva a associação opcional de Sofia à Serra. Remover o vínculo altera a próxima autorização. Uma aba aberta anteriormente pode continuar mostrando o conteúdo que já recebeu.
 
 ## Se algo sair diferente no palco
 
 - **Usuário ou senha inválidos.** Confira o título da tela. Se aparecer **OPERADORA VALE**, você abriu o login de Marina. Volte ao [login local de Sofia](https://painel-operadora.INGRESS_DOMAIN/login?local) e confira **PLATAFORMA DE SAÚDE** antes de digitar a senha. Vale é a organização em que Sofia trabalha, mas a conta dela fica na plataforma.
-- **Apareceu Marina ou Ana.** Abra o Painel em um perfil de visitante limpo e escolha **Entrar com conta local**.
+- **Apareceu Marina ou Ana.** Clique em **Sair** e depois em **Entrar com conta local**. Se já estiver em **Boas-vindas**, use **Encerrar sessão anterior** antes de entrar e confirme se solicitado.
 - **Serra abriu na primeira tentativa.** Confira os membros da Serra e restaure o estado inicial. Faça outra tentativa em uma sessão nova.
 - **A troca continuou indisponível.** Confirme a presença de `sofia` em **Members** da Serra no realm `plataforma`. Inicie outra troca no Painel. Se a sessão de login expirou, entre novamente.
 - **O Console está indisponível.** Mostre a gravação. Para continuar ao vivo, entre como `bia` em outro perfil pelo mesmo link de conta local e peça a Serra. Diga que Bia é uma segunda analista com os dois vínculos previamente configurados.

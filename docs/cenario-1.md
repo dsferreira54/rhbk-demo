@@ -18,7 +18,7 @@ Na nossa história, o exame precisa de autorização prévia. **Lia**, da recep�
 
 1. Use a cópia `docs/cenario-1.local.md` gerada por `./deploy.sh` para o cluster atual. No arquivo de referência no GitHub, `INGRESS_DOMAIN` representa o domínio de aplicações do OpenShift.
 2. Deixe este guia no seu monitor. Compartilhe a **janela** do navegador para que o público veja a troca de abas. Mantenha a barra de endereço visível.
-3. Abra uma sessão nova do Chrome com um perfil de visitante. Se usar o modo anônimo, feche antes as janelas anônimas do ensaio. Várias janelas anônimas abertas ao mesmo tempo podem compartilhar a sessão.
+3. Abra a janela da demonstração. Se já estiver no Painel ou no Portal com alguém conectado, clique em **Sair** no canto superior direito. Espere aparecer **Boas-vindas**. Você pode usar a mesma janela para o próximo ensaio.
 4. Copie o endereço do [Painel da Operadora](https://painel-operadora.INGRESS_DOMAIN/) para essa janela. Espere a tela **Boas-vindas**. Deixe o Portal fechado até o passo 4.
 
 | Conta fictícia | Onde digitar | Usuário | Senha |
@@ -83,8 +83,8 @@ A fila usa dados sintéticos. Este cenário demonstra autenticação federada e 
 
 ## Como repetir ou recuperar a apresentação
 
-- **A tela da Vale foi pulada.** Feche todas as janelas do perfil de teste e comece em uma nova sessão de visitante. Atualizar a página preserva os cookies.
-- **O Portal mostrou “Entre pelo Painel”.** Clique em **Voltar ao Painel**. Repita o login em um perfil limpo e abra o Portal pelo botão. Abrir o Portal diretamente antes do login é uma forma de ensaiar esse caso.
+- **A tela da Vale foi pulada.** Clique em **Sair** no Painel ou no Portal. A saída encerra as sessões dos dois módulos, da plataforma e da Vale. Se já estiver em **Boas-vindas**, use **Encerrar sessão anterior** e confirme se solicitado. Clique em **Entrar com a Operadora Vale** para ver a tela de login novamente.
+- **O Portal mostrou “Entre pelo Painel”.** Clique em **Voltar ao Painel**. Se houver uma conta conectada, clique em **Sair**. Repita o login e abra o Portal pelo botão. Abrir o Portal diretamente antes do login é uma forma de ensaiar esse caso.
 - **O provedor Vale está indisponível.** Mostre a gravação do fluxo principal, se disponível. Avise que agora vai demonstrar apenas SSO com uma conta local. Em uma janela limpa, abra o Painel, clique em **Entrar com conta local** e confira o cabeçalho **PLATAFORMA DE SAÚDE**. Digite `ensaio`, clique em **Sign In**, informe `Ensaio!2026` na etapa de senha e confirme. Se os dois campos estiverem juntos, preencha ambos e confirme. Confira **Olá, Ana.** e repita os passos 3 a 5.
 - **O ambiente foi recriado.** Rode `./deploy.sh` com a sessão do novo cluster. Abra a nova cópia local do guia para usar os endereços atualizados.
 

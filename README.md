@@ -8,6 +8,14 @@ O [cenário 2](docs/cenario-2.md) mostra como conceder uma segunda organização
 
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
+## Trocar de conta e repetir a demonstração
+
+Clique em **Sair** no canto superior direito do Painel da Operadora ou do Portal de Guias. Aguarde a tela **Boas-vindas**. Você pode escolher outra conta na mesma janela. Para passar de Marina para Sofia, clique em **Entrar com conta local** e confira o título **Plataforma de Saúde**.
+
+Se o Painel já mostrar **Boas-vindas** e o Keycloak ainda reconhecer uma conta anterior, clique em **Encerrar sessão anterior**. Confirme a saída se o Keycloak solicitar.
+
+O botão inicia o logout OIDC na plataforma e, para Marina, também na Vale. O Keycloak envia avisos assinados aos módulos para invalidar a sessão correspondente. O navegador passa pelos dois hosts para remover os cookies das aplicações. As abas abertas conferem a sessão ao voltar ao primeiro plano e a cada cinco segundos enquanto visíveis. A saída preserva os vínculos das operadoras e a sessão administrativa em outro perfil.
+
 ## Subir o laboratório
 
 Use uma sessão `oc` de administrador no OpenShift, com acesso ao catálogo `redhat-operators`, às imagens de `registry.redhat.io`, ao GitHub e a uma StorageClass padrão. Os pods precisam acessar as Routes HTTPS do cluster e `registry.npmjs.org` para instalar as dependências do arquivo de lock. O ambiente local usa Bash, oc, Git, OpenSSL, jq e curl com suporte a `--retry-all-errors`. Helm é necessário para validação local dos charts. O Argo CD renderiza os charts publicados em `main`.
@@ -60,7 +68,7 @@ oc get keycloaks.k8s.keycloak.org rhbk -n rhbk-demo
 
 Espere as três Applications em `Synced` e `Healthy`, o CSV do RHBK em `Succeeded` e o Keycloak em `Ready`. O teste confere certificado HTTPS, issuer e endpoints OIDC públicos. Para abrir o console administrativo, use a URL impressa ao final e consulte o Secret `rhbk-initial-admin` no namespace da demo pelo console do OpenShift. Mantenha as credenciais administrativas fora de logs, gravações e commits.
 
-Para ensaiar o login automaticamente, use Node.js 22 ou superior e Google Chrome. Na raiz do repositório, instale Playwright localmente e execute os dois fluxos em perfis temporários.
+Para ensaiar o login e a saída automaticamente, use Node.js 22 ou superior e Google Chrome. Na raiz do repositório, instale Playwright localmente e execute os dois fluxos em perfis temporários. Os testes verificam a saída pelo Painel com Marina e pelo Portal com Ana, a invalidação das duas sessões e a exigência de novo login.
 
 ```bash
 npm install --no-save --package-lock=false playwright

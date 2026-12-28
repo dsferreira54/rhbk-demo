@@ -10,6 +10,7 @@ Este monorepo mantém um laboratório reutilizável de Red Hat build of Keycloak
 - `apps/` é o chart dos módulos. Mantenha o código compartilhado em `apps/web/`, o provisionamento em `apps/provision/` e os manifests em `apps/templates/`. Registre o roteiro de cada cenário em `docs/`.
 - Abra cada roteiro com um briefing curto, em linguagem de quem nunca trabalhou com planos de saúde. Diga quem está usando o sistema, para quem trabalha, o que acabou de acontecer e o que a pessoa precisa fazer. Ligue a cena ao Guia 0 e mantenha os exemplos coerentes com a tela.
 - `tests/smoke/` concentra as verificações pós-deploy. Mantenha o README coerente com a fase implementada.
+- Inclua **Sair** no cabeçalho de cada novo módulo autenticado. Integre o módulo ao logout do Keycloak e teste a troca de conta na mesma janela, inclusive com outra aba aberta.
 
 ## Fluxo de trabalho
 

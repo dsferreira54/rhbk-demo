@@ -1,0 +1,86 @@
+{{- $files := (.Files.Glob "web/*").AsConfig }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: modulos-web
+  annotations:
+    argocd.argoproj.io/sync-wave: "-20"
+data:
+{{ $files | indent 2 }}
+{{- range $name := list "painel-operadora" "portal-guias" }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ $name }}
+  template:
+    metadata:
+      labels:
+        app: {{ $name }}
+      annotations:
+        checksum/source: {{ $files | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      initContainers:
+        - name: dependencias
+          image: {{ $.Values.image }}
+          command: ["npm", "ci", "--ignore-scripts", "--no-fund", "--no-audit", "--cache=/tmp/npm"]
+          workingDir: /app
+          volumeMounts:
+            - { name: source, mountPath: /app, readOnly: true }
+            - { name: dependencies, mountPath: /app/node_modules }
+      containers:
+        - name: web
+          image: {{ $.Values.image }}
+          command: ["node", "/app/server.mjs"]
+          env:
+            - { name: CLIENT_ID, value: {{ $name }} }
+            - { name: DOMAIN, value: {{ $.Values.ingressDomain | quote }} }
+          ports:
+            - { name: web, containerPort: 8080 }
+          readinessProbe:
+            httpGet: { path: /health, port: web }
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 25m, memory: 64Mi}
+            limits: {memory: 256Mi}
+          volumeMounts:
+            - { name: source, mountPath: /app, readOnly: true }
+            - { name: dependencies, mountPath: /app/node_modules, readOnly: true }
+      volumes:
+        - name: source
+          configMap: { name: modulos-web }
+        - name: dependencies
+          emptyDir: {}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ $name }}
+spec:
+  selector:
+    app: {{ $name }}
+  ports:
+    - { name: web, port: 8080, targetPort: web }
+---
+apiVersion: route.openshift.io/v1
+kind: Route
+metadata:
+  name: {{ $name }}
+  annotations:
+    argocd.argoproj.io/sync-wave: "10"
+spec:
+  host: {{ $name }}.{{ $.Values.ingressDomain }}
+  to: { kind: Service, name: {{ $name }} }
+  port: { targetPort: web }
+  tls:
+    termination: edge
+    insecureEdgeTerminationPolicy: Redirect
+{{- end }}

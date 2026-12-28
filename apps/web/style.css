@@ -1,0 +1,70 @@
+* { box-sizing: border-box }
+body { margin: 0; background: #f3f7f9; color: #112f44; font: 16px/1.5 system-ui, sans-serif }
+.wrap { width: min(1010px, 92%); margin: auto }
+header { background: white; border-bottom: 1px solid #dce6eb }
+header .wrap, .module, .button, .brand, summary { display: flex; align-items: center; gap: 14px }
+header .wrap { min-height: 82px; justify-content: space-between }
+.brand { font-weight: 760; font-size: 21px; letter-spacing: -.6px }
+svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex-shrink: 0 }
+.brand svg { width: 40px; height: 40px; padding: 6px; background: #05766d; color: white; border-radius: 13px }
+.user { font-weight: 650; text-align: right }
+small { display: block; color: #496073; font-weight: 450 }
+main { padding: clamp(38px, 8vh, 90px) 0 10px }
+h1, h2 { margin: 0; line-height: 1.18; letter-spacing: -.04em }
+h1 { font-size: clamp(32px,4vw,44px) }
+p { color: #536b7a; margin: 10px 0 0; font-size: 17px }
+.card { border-radius: 20px; border: 1px solid #d9e4e9; background: white; box-shadow: 0 6px 20px #17375606; margin-top: 26px }
+.login { display: grid; grid-template-columns: 55% 45%; overflow: hidden }
+.copy { padding: clamp(30px,5vw,68px) }
+.copy p { max-width: 360px; margin: 18px 0 30px }
+.eyebrow { text-transform: uppercase; color: #05766d; font-weight: 700; font-size: 13px; letter-spacing: .13em; margin-bottom: 20px }
+.button { display: inline-flex; background: #006c64; color: white; padding: 15px 20px; text-decoration: none; font-weight: 650; border-radius: 12px; gap: 12px; justify-content: center }
+.button:hover { background: #00554f }
+.local { display: block; margin-top: 22px; color: #285b68; font-size: 14px; width: fit-content; text-underline-offset: 4px }
+.art, .orbit, .cross, .paper b, .tile { display: grid; place-items: center }
+.art { overflow: hidden; background: radial-gradient(at 90% 8%, #168b84, transparent 76%), #10394c }
+.orbit { width: 315px; aspect-ratio: 1; border-radius: 50%; border: 1px solid #90eddf60; box-shadow: 0 0 0 50px #66e9d511, 0 0 0 100px #8df9e60d }
+.paper { position: relative; width: 164px; height: 202px; border-radius: 18px; background: linear-gradient(130deg,white,#c4e9ee); padding: 25px; transform: rotate(9deg); box-shadow: -16px 14px 0 #75d9c8, -24px 28px 40px #072e4060 }
+.cross { color: #03776a; font: 800 56px/.8 system-ui; justify-content: start; margin-bottom: 30px }
+i { display: block; height: 8px; border-radius: 5px; background: #77b4be; margin-top: 14px }
+i:last-of-type { width: 56% }
+.paper b { position: absolute; right: -34px; bottom: -16px; color: #114453; background: #affece; border: 6px solid #136665; border-radius: 50%; width: 82px; height: 82px }
+.paper svg { width: 42px; height: 42px }
+.module { padding: 36px; gap: 24px }
+.module p { font-size: 16px; max-width: 380px }
+.tile { background: #dcf6f0; border-radius: 16px; width: 70px; height: 70px; color: #007267; flex-shrink: 0 }
+.tile svg { width: 32px; height: 32px }
+.module .button { margin-left: auto; flex-shrink: 0 }
+.queue { overflow-x: auto }
+table { width: 100%; border-collapse: collapse; white-space: nowrap }
+th, td { padding: 20px 28px; text-align: left }
+th { font-size: 14px; color: #496073; background: #f9fcfd }
+td { border-top: 1px solid #e1eaed }
+td:first-child { font-weight: 650 }
+.tag { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px; border-radius: 20px; font-size: 14px; font-weight: 600 }
+.tag:before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: currentColor }
+.green { background: #dcf6f0; color: #006258 }
+.blue { background: #e4f0fc; color: #285e98 }
+.gold { background: #fff0cc; color: #885205 }
+details.card { margin-top: 18px; border-radius: 14px }
+summary { list-style: none; cursor: pointer; padding: 18px 26px; font-weight: 640 }
+summary:after { content: '+'; margin-left: auto; font-size: 21px }
+details[open] summary:after { content: '−' }
+dl { margin: 0 26px }
+dl div { border-top: 1px solid #e1eaed; padding: 9px 0; display: grid; grid-template-columns: 200px 1fr }
+dt { color: #496073 }
+dd { margin: 0; font: 600 15px/1.6 monospace; overflow-wrap: anywhere }
+details p, footer { padding: 15px 26px 22px; font-size: 14px; color: #587083 }
+footer { text-align: center }
+@media (max-width: 840px) {
+  .art { display: none }
+  .login { display: block }
+  .module { flex-direction: column; align-items: start; padding: 25px }
+  .module .button { margin-left: 0 }
+  dl div { display: block }
+  .brand { font-size: 16px; gap: 8px }
+  .user { font-size: 14px }
+  .button { font-size: 15px; padding: 14px }
+  th, td { white-space: normal; padding: 12px 8px; font-size: 13px }
+  .tag { padding: 4px 7px; font-size: 12px }
+}

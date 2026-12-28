@@ -130,6 +130,12 @@ for (const [level, maxAge, method] of [['1', '36000', 'auth-username-password-fo
   }
   await execution(flow, method, 'REQUIRED')
 }
+// When an organization cannot be resolved, both LoA conditions may be skipped
+// for an existing SSO cookie. Return the normal login_required challenge to
+// prompt=none clients instead of ending the browser flow without a user.
+const fallback = 'demo-unresolved-login'
+await execution(browser, fallback, 'ALTERNATIVE', true)
+await execution(fallback, 'auth-username-password-form', 'REQUIRED')
 
 for (const clientId of ['painel-operadora', 'portal-guias']) {
   const origin = `https://${clientId}.${DOMAIN}`

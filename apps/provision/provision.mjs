@@ -86,9 +86,15 @@ for (const clientId of ['painel-operadora', 'portal-guias']) {
 }
 
 const organizations = `/${platform}/organizations`
-const findVale = async () => (await api(organizations)).find(org => org.alias === 'vale')
-if (!await findVale()) await api(organizations, 'POST', { name: 'Operadora Vale', alias: 'vale', enabled: true })
-const vale = await findVale()
+async function ensureOrganization(alias, name) {
+  const find = async () => (await api(organizations)).find(org => org.alias === alias)
+  const current = await find()
+  if (current) return current
+  await api(organizations, 'POST', { name, alias, enabled: true })
+  return find()
+}
+const vale = await ensureOrganization('vale', 'Operadora Vale')
+const serra = await ensureOrganization('serra', 'Operadora Serra')
 
 async function ensureUser(realm, username, firstName, password) {
   const path = `/${realm}/users`
@@ -105,13 +111,21 @@ async function ensureUser(realm, username, firstName, password) {
 const marina = await ensureUser(upstream, 'marina', 'Marina', 'ValeDemo!2026')
 const linked = await ensureUser(platform, 'marina', 'Marina')
 const local = await ensureUser(platform, 'ensaio', 'Ana', 'Ensaio!2026')
+if (!process.env.SOFIA_PASSWORD || !process.env.BIA_PASSWORD) throw Error('Credenciais das analistas ausentes')
+const sofia = await ensureUser(platform, 'sofia', 'Sofia', process.env.SOFIA_PASSWORD)
+const bia = await ensureUser(platform, 'bia', 'Bia', process.env.BIA_PASSWORD)
 const links = `/${platform}/users/${linked.id}/federated-identity`
 if (!(await api(links)).some(link => link.identityProvider === 'vale' && link.userId === marina.id)) {
   await api(`${links}/vale`, 'POST', { identityProvider: 'vale', userId: marina.id, userName: marina.username })
 }
-for (const user of [linked, local]) {
-  const members = `${organizations}/${vale.id}/members`
+async function ensureMember(org, user) {
+  const members = `${organizations}/${org.id}/members`
   if (!(await api(members)).some(m => m.id === user.id)) await api(members, 'POST', user.id)
+}
+// Sofia's optional Serra membership is managed by the presenter, even across subsequent syncs.
+await ensureMember(serra, bia)
+for (const user of [linked, local, sofia, bia]) {
+  await ensureMember(vale, user)
   const mapping = `/${platform}/users/${user.id}/role-mappings/clients/${resource.id}`
   if (!(await api(mapping)).some(r => r.id === operation.id)) await api(mapping, 'POST', [operation])
 }

@@ -127,6 +127,15 @@ wait_for "default Argo CD instance" gitops_available
 configure_argocd_admin
 wait_for "Argo CD admin policy" argocd_admin_policy_ready
 oc apply -f gitops/bootstrap/namespace.yaml
+analysts=$(oc get secret rhbk-analistas -n "$namespace" --ignore-not-found -o name)
+if [[ -z $analysts ]]; then
+    {
+        printf 'SOFIA_PASSWORD='
+        openssl rand -hex 7
+        printf 'BIA_PASSWORD='
+        openssl rand -hex 7
+    } | oc create secret generic rhbk-analistas -n "$namespace" --from-env-file=/dev/stdin
+fi
 revision=""
 deploy_application operators
 wait_for "RHBK CSV in $namespace" operator_ready

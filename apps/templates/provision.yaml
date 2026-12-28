@@ -27,6 +27,9 @@ spec:
         - name: configurar
           image: {{ .Values.image }}
           command: ["node", "/config/provision.mjs"]
+          envFrom:
+            - secretRef:
+                name: rhbk-analistas
           env:
             - name: DOMAIN
               value: {{ required "ingressDomain must be set" .Values.ingressDomain | quote }}

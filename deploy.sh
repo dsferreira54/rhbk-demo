@@ -216,7 +216,13 @@ echo "Roteiro: $PWD/docs/cenario-3.local.md"
 (
     umask 077
     guide=$(mktemp docs/.cenario-4.XXXXXX)
-    trap 'rm -f "$guide"' EXIT
+    authenticator=$(mktemp docs/.cenario-4.XXXXXX)
+    trap 'rm -f "$guide" "$authenticator"' EXIT
+    oc get secret rhbk-auditor -n "$namespace" -o json |
+        jq -er --rawfile page docs/rafa.html '
+            .data.RAFA_OTP | select(type == "string" and length > 0) as $seed |
+            $page | sub("RAFA_OTP_BASE64"; $seed)
+        ' > "$authenticator"
     oc get secret rhbk-auditor -n "$namespace" -o json |
         jq -er --arg domain "$domain" --rawfile guide docs/cenario-4.md '
             .data as $account | $guide |
@@ -224,6 +230,8 @@ echo "Roteiro: $PWD/docs/cenario-3.local.md"
             gsub("SENHA_RAFA"; ($account.RAFA_PASSWORD | @base64d))
         ' > "$guide"
     mv "$guide" docs/cenario-4.local.md
+    mv "$authenticator" docs/rafa.local.html
 )
 echo "Roteiro: $PWD/docs/cenario-4.local.md"
+echo "Autenticador de Rafa: $PWD/docs/rafa.local.html"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

@@ -12,9 +12,9 @@ Rafa consulta a fila com a senha habitual. Para registrar a revisão, a Vale exi
 
 ## Preparação
 
-1. Abra o roteiro local `docs/cenario-4.local.md` gerado por `./deploy.sh`. O usuário é `rafa` e a senha do laboratório é `SENHA_RAFA`. Na cópia pública, a senha é um marcador.
-2. Em um terminal privado na raiz do projeto, com `oc` conectado ao cluster da demo, execute `node scripts/rafa.cjs`. Deixe o terminal aberto. Ele mostra seis dígitos e os segundos até a troca do código. O programa lê o Secret `rhbk-auditor` no namespace `rhbk-demo`.
-3. Compartilhe apenas a janela do navegador. Abra o [Painel da Operadora](https://painel-operadora.INGRESS_DOMAIN/). Se aparecer a conta anterior, clique em **Sair**. Se necessário, use **Encerrar sessão anterior** em **Boas-vindas**.
+1. Use a cópia privada `docs/cenario-4.local.md` gerada pelo deploy. O usuário é `rafa` e a senha do laboratório é `SENHA_RAFA`. Na cópia pública, a senha é um marcador.
+2. Abra o [Autenticador de Rafa](rafa.local.html) no navegador, em uma janela separada. Ele simula o celular de Rafa. O cartão mostra seis dígitos e o tempo até a próxima troca, que acontece a cada 30 segundos.
+3. Compartilhe apenas a janela das aplicações. Abra o [Painel da Operadora](https://painel-operadora.INGRESS_DOMAIN/). Se aparecer a conta anterior, clique em **Sair**. Se necessário, use **Encerrar sessão anterior** em **Boas-vindas**.
 
 ## 1. Consulte a fila com a senha
 
@@ -27,7 +27,7 @@ Rafa consulta a fila com a senha habitual. Para registrar a revisão, a Vale exi
 ## 2. Peça o segundo fator
 
 1. Clique em **Verificar identidade**. No Keycloak, confira o usuário `rafa` e o campo **One-time code**.
-2. Leia o código no terminal privado. Se restarem menos de cinco segundos, espere a troca. Digite os seis dígitos, incluindo eventuais zeros iniciais, e clique em **Sign In**.
+2. No autenticador, clique em **Copiar código**. Nos últimos cinco segundos, aguarde a renovação automática. Volte ao Keycloak, cole os seis dígitos em **One-time code** e clique em **Sign In**. Se o navegador bloquear a cópia, digite os seis números, incluindo os zeros iniciais.
 3. De volta à guia 103, pare antes de clicar. Mostre **Identidade confirmada**, **ACR 2** e **Revisão pendente**.
 4. Abra **Diagnóstico da sessão**. Mostre `auditor`, `vale`, a audiência `guias-api` e **ACR do token de acesso** `2`.
 
@@ -37,18 +37,18 @@ Rafa consulta a fila com a senha habitual. Para registrar a revisão, a Vale exi
 
 1. Clique em **Confirmar revisão**. Mostre **Revisão registrada** e o horário de Brasília.
 2. Clique em **Voltar à fila**. A guia 103 agora indica **Revisão confirmada**.
-3. Clique em **Sair** e encerre o autenticador com `Ctrl+C`. Uma nova sessão começa com a guia pendente.
+3. Clique em **Sair** e feche a janela do autenticador. Uma nova sessão começa com a guia pendente.
 
 ## Se algo sair diferente
 
 - **Código recusado**. Aguarde o próximo código, confira a hora automática do computador e tente novamente. Se abandonar o desafio, retorne à [guia 103](https://portal-guias.INGRESS_DOMAIN/guias/103) na mesma sessão. A revisão segue pendente.
 - **Não aparece Verificar identidade**. Confira o usuário Rafa, a operadora Vale e a guia 103. Para repetir do início, clique em **Sair** e faça login novamente.
-- **Terminal sem acesso**. Confira `oc whoami --show-server` e `oc auth can-i get secret/rhbk-auditor -n rhbk-demo`. O terminal e o navegador precisam apontar para o mesmo laboratório.
+- **O autenticador pede a cópia privada**. Abra `rafa.local.html` na pasta `docs` do deploy atual. O arquivo `rafa.html` é o modelo público.
 
 ## Bastidores e limites
 
 O cliente solicita ACR 2 como requisito essencial. O fluxo dos dois clientes da demo usa senha no primeiro nível e TOTP no segundo. O Portal valida o retorno OIDC, confere o ACR no ID token e no token de acesso e exige a mesma pessoa, sessão e organização. A API valida novamente o token, o papel de auditor e o vínculo com a operadora da guia. Uma tentativa direta com o nível inicial recebe HTTP 403.
 
-A confirmação gera o evento `review_confirmed` no log do Portal. O registro fictício fica em memória, por sessão SSO, em uma réplica. A reinicialização do Portal descarta o estado. O autenticador no terminal simula o segundo dispositivo para o ensaio. A chave do TOTP fica no Secret do laboratório.
+A confirmação gera o evento `review_confirmed` no log do Portal. O registro fictício fica em memória, por sessão SSO, em uma réplica. A reinicialização do Portal descarta o estado. O deploy lê a chave TOTP do Secret `rhbk-auditor` e gera o autenticador local. A página calcula os códigos no navegador e funciona offline. Mantenha o arquivo e o roteiro privados. Quando trocar de cluster, use os arquivos do novo deploy.
 
 Para validar no Chrome, execute `node tests/smoke/step-up.cjs`. Para consultar os eventos da demonstração, use `oc logs -n rhbk-demo deployment/portal-guias -c web | grep review_confirmed`.

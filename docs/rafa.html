@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Autenticador · Rafa Silva</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#edf5f5;display:grid;place-items:center;min-height:100svh;padding:16px}
+main{width:min(100%,355px);text-align:center;color:#48646a;font:14px/1.5 system-ui,sans-serif}
+main .token-card{padding:26px;box-shadow:0 12px 34px #10394512}
+main .token-code{font-size:clamp(34px,10vw,54px)}
+</style>
+<main>
+<!-- início do autenticador -->
+<style>
+.token-card{font:14px/1.4 system-ui,sans-serif;text-align:left;background:white;color:#103945;border:1px solid #c8dfdd;border-radius:16px;padding:15px;margin:14px 0;scroll-margin-top:14px}
+.token-card .token-title{display:flex;align-items:center;gap:8px;color:#00675f;font-weight:700;font-size:15px}
+.token-title svg{padding:6px;background:#dcf5ec;border-radius:10px;box-sizing:content-box}
+.token-card .token-account{margin-top:14px;font-weight:700;font-size:16px}
+.token-card .token-issuer{font-size:13px;color:#48646a}
+.token-code{font-size:35px;letter-spacing:.04em;text-align:center;font-weight:650;line-height:1.65;font-variant-numeric:tabular-nums;user-select:all}
+.token-code span+span{margin-left:.32em}
+.token-card .token-meter{background:#e3efef;height:5px;overflow:hidden;border-radius:5px}
+.token-meter div{height:100%;background:#008674;transform-origin:left}
+.token-card .token-time{margin:7px 0 12px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums;color:#48646a}
+.token-card[data-soon] .token-meter div{background:#c46a08}
+.token-card[data-soon] .token-time{color:#944606;font-weight:650}
+.token-card button{color:white;background:#00675f;border:none;border-radius:9px;width:100%;padding:11px 4px;font:600 14px system-ui,sans-serif;cursor:pointer}
+.token-card button:hover{background:#104c50}
+.token-card button:disabled{background:#50676b;cursor:default}
+</style>
+<div class="token-card" id="autenticador" role="region" aria-label="Autenticador de Rafa">
+  <div class="token-title">
+    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 3 6v6q0 6 9 10 9-4 9-10V6Z"/><path d="m8 12 3 3 5-6"/></svg>
+    Autenticador
+  </div>
+  <div class="token-account">Rafa Silva</div>
+  <div class="token-issuer">Plataforma de Saúde</div>
+  <div class="token-code"><span>•••</span><span>•••</span></div>
+  <div class="token-meter"><div></div></div>
+  <div class="token-time">Ative o JavaScript para ver o código.</div>
+  <button type="button" disabled aria-live="polite">Copiar código</button>
+</div>
+<script>
+(async () => {
+  const card = document.getElementById('autenticador')
+  const [left, right] = card.querySelectorAll('.token-code span')
+  const time = card.querySelector('.token-time')
+  const meter = card.querySelector('.token-meter div')
+  const copy = card.querySelector('button')
+  const seed = 'RAFA_OTP_BASE64'
+  if (seed.includes('_')) {
+    time.textContent = 'Abra a cópia privada rafa.local.html.'
+    return
+  }
+  // Keycloak reads the original bytes of RAFA_OTP from the Secret.
+  const key = await crypto.subtle.importKey('raw', Uint8Array.from(atob(seed), c => c.charCodeAt(0)),
+    {name:'HMAC',hash:'SHA-1'}, false, ['sign'])
+  let step, code, feedback
+  async function refresh() {
+    const now = Date.now()
+    const period = Math.floor(now / 30000)
+    const remaining = 30000 - now % 30000
+    const soon = remaining <= 5000
+    card.toggleAttribute('data-soon', soon)
+    time.textContent = (soon ? 'Aguarde a troca · ' : 'Renova em ') + Math.ceil(remaining / 1000) + ' s'
+    meter.style.transform = 'scaleX(' + remaining / 30000 + ')'
+    if (step !== period) {
+      copy.disabled = true
+      const counter = new ArrayBuffer(8)
+      new DataView(counter).setBigUint64(0, BigInt(period))
+      const mac = await crypto.subtle.sign('HMAC', key, counter)
+      if (period !== Math.floor(Date.now() / 30000)) return refresh()
+      const view = new DataView(mac)
+      const number = view.getUint32(view.getUint8(19) & 15) & 0x7fffffff
+      code = String(number % 1000000).padStart(6, '0')
+      left.textContent = code.slice(0,3)
+      right.textContent = code.slice(3)
+      step = period
+      copy.textContent = 'Copiar código'
+    }
+    copy.disabled = soon
+  }
+  copy.onclick = async () => {
+    if (step !== Math.floor(Date.now() / 30000) || Date.now() % 30000 >= 25000) return refresh()
+    const value = code
+    try {
+      await navigator.clipboard.writeText(value)
+      copy.textContent = 'Copiado!'
+    } catch {
+      const selection = window.getSelection()
+      selection.selectAllChildren(card.querySelector('.token-code'))
+      copy.textContent = 'Copie com Ctrl+C ou ⌘C'
+    }
+    clearTimeout(feedback)
+    feedback = setTimeout(() => { copy.textContent = 'Copiar código' }, 2200)
+  }
+  await refresh()
+  setInterval(refresh, 250)
+  window.addEventListener('focus', refresh)
+  document.addEventListener('visibilitychange', refresh)
+})().catch(() => {
+  document.querySelector('#autenticador .token-time').textContent = 'Abra o arquivo local no Chrome ou Firefox.'
+})
+</script>
+<!-- fim do autenticador -->
+<p>Laboratório · Cenário 4</p>
+<p>Cole os seis dígitos em <strong>One-time code</strong> no Keycloak e clique em <strong>Sign In</strong>.</p>
+</main>
+</html>

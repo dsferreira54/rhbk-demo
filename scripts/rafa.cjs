@@ -1,4 +1,4 @@
-// Lab-only authenticator. The seed stays in the cluster Secret and process memory.
+// Independent reference for the browser authenticator smoke test.
 const { execFileSync } = require('node:child_process')
 const { createHmac } = require('node:crypto')
 
@@ -16,12 +16,3 @@ function auditorCredentials() {
 }
 
 module.exports = auditorCredentials
-if (require.main === module) {
-  const { code } = auditorCredentials()
-  function show() {
-    const remaining = 30 - Math.floor(Date.now() / 1000) % 30
-    process.stdout.write(`\rRafa · ${code()} · ${String(remaining).padStart(2)} s · Ctrl+C para sair  `)
-  }
-  show()
-  setInterval(show, 1000)
-}

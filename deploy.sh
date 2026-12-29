@@ -152,6 +152,10 @@ if [[ -z $(oc get secret rhbk-auditor -n "$namespace" --ignore-not-found -o name
         openssl rand -hex 20
     } | oc create secret generic rhbk-auditor -n "$namespace" --from-env-file=/dev/stdin
 fi
+if [[ -z $(oc get secret rhbk-integrador -n "$namespace" --ignore-not-found -o name) ]]; then
+    openssl rand -hex 32 | tr -d '\n' |
+        oc create secret generic rhbk-integrador -n "$namespace" --from-file=INTEGRATOR_SECRET=/dev/stdin
+fi
 revision=""
 deploy_application operators
 wait_for "RHBK CSV in $namespace" operator_ready
@@ -234,4 +238,6 @@ echo "Roteiro: $PWD/docs/cenario-3.local.md"
 )
 echo "Roteiro: $PWD/docs/cenario-4.local.md"
 echo "Autenticador de Rafa: $PWD/docs/rafa.local.html"
+sed "s/INGRESS_DOMAIN/$domain/g" docs/cenario-5.md > docs/cenario-5.local.md
+echo "Roteiro: $PWD/docs/cenario-5.local.md"
 echo "Argo CD: https://$(oc get route openshift-gitops-server -n "$gitops" -o jsonpath='{.spec.host}')"

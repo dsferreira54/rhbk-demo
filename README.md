@@ -12,6 +12,8 @@ Execute `./deploy.sh` e abra `docs/cenario-3.local.md` para consultar os links e
 
 No [cenário 4](docs/cenario-4.md), Rafa consulta a guia 103 com a senha e usa TOTP para confirmar a revisão. O deploy gera o roteiro privado `docs/cenario-4.local.md` e o autenticador `docs/rafa.local.html`. Abra o autenticador no navegador e clique em **Copiar código** quando o Keycloak pedir o segundo fator. Guarde os dois arquivos em local privado. O teste `node tests/smoke/step-up.cjs` verifica a cópia e a confirmação, o bloqueio antes do segundo fator e a recusa para outro papel.
 
+No [cenário 5](docs/cenario-5.md), Ana abre **Integração de Guias** no Painel. O serviço `integrador-vale` usa Client Credentials para ler o status da guia 101. A API recusa escrita, consulta de outra operadora e audiência incorreta. O deploy cria e preserva `rhbk-integrador` e gera `docs/cenario-5.local.md`. Execute `node tests/smoke/integration.cjs` para testar no Chrome.
+
 A instalação usa OpenShift GitOps, um operador RHBK restrito ao namespace `rhbk-demo`, uma instância Keycloak com uma réplica, PostgreSQL 16 com volume persistente e uma Route HTTPS com re-encriptação para o RHBK.
 
 ## Trocar de conta e repetir a demonstração

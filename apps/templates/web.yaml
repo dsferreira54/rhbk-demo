@@ -43,6 +43,11 @@ spec:
           env:
             - { name: CLIENT_ID, value: {{ $name }} }
             - { name: DOMAIN, value: {{ $.Values.ingressDomain | quote }} }
+            {{- if eq $name "painel-operadora" }}
+            - name: INTEGRATOR_SECRET
+              valueFrom:
+                secretKeyRef: {name: rhbk-integrador, key: INTEGRATOR_SECRET}
+            {{- end }}
           ports:
             - { name: web, containerPort: 8080 }
           readinessProbe:

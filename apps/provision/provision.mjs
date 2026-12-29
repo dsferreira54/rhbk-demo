@@ -263,4 +263,47 @@ for (const [alias, children] of Object.entries(JSON.parse(process.env.INITIAL_CL
     await api(path, 'PUT', { name, attributes: { ...group.attributes, 'demo.seeded': ['true'] } })
   }
 }
+// Use a realm role so the default client-role audience resolver does not
+// silently add guias-api when the negative test requests only relatorios-api.
+async function provisionIntegration() {
+  const secret = process.env.INTEGRATOR_SECRET
+  if (!secret) throw Error('Credencial do integrador ausente')
+  const app = await client(platform, 'integrador-vale', [], {
+    publicClient: false, serviceAccountsEnabled: true, fullScopeAllowed: false,
+    clientAuthenticatorType: 'client-secret', secret
+  })
+  const path = `/${platform}/clients/${app.id}`
+  const user = await api(path + '/service-account-user')
+  const name = 'guias-status-ler'
+  const realmRoles = `/${platform}/roles`
+  if (!(await api(realmRoles)).some(r => r.name === name)) await api(realmRoles, 'POST', { name })
+  const read = await api(realmRoles + '/' + name)
+  for (const mapping of [`/${platform}/users/${user.id}/role-mappings/realm`, path + '/scope-mappings/realm']) {
+    if (!(await api(mapping)).some(r => r.id === read.id)) await api(mapping, 'POST', [read])
+  }
+
+  async function mapper(parent, name, protocolMapper, config) {
+    const models = parent + '/protocol-mappers/models'
+    const current = (await api(models)).find(item => item.name === name)
+    const spec = { name, protocol: 'openid-connect', protocolMapper,
+      config: { ...config, 'access.token.claim': 'true', 'id.token.claim': 'false', 'userinfo.token.claim': 'false' } }
+    if (current) await api(models + '/' + current.id, 'PUT', { ...spec, id: current.id })
+    else await api(models, 'POST', spec)
+  }
+  await mapper(path, 'Operadora da integração', 'oidc-hardcoded-claim-mapper', {
+    'claim.name': 'operadora', 'claim.value': 'vale', 'jsonType.label': 'String'
+  })
+  const scopes = `/${platform}/client-scopes`
+  for (const audience of ['guias-api', 'relatorios-api']) {
+    const name = 'destino-' + audience
+    const find = async () => (await api(scopes)).find(scope => scope.name === name)
+    if (!await find()) await api(scopes, 'POST', { name, protocol: 'openid-connect' })
+    const scope = await find()
+    await mapper(scopes + '/' + scope.id, 'Destino ' + audience, 'oidc-audience-mapper',
+      { 'included.custom.audience': audience })
+    const optional = path + '/optional-client-scopes'
+    if (!(await api(optional)).some(s => s.id === scope.id)) await api(optional + '/' + scope.id, 'PUT')
+  }
+}
+await provisionIntegration()
 console.log('Identidades, organizações, grupos e clientes configurados.')

@@ -34,6 +34,8 @@ spec:
                 name: rhbk-prestadores
             - secretRef:
                 name: rhbk-auditor
+            - secretRef:
+                name: rhbk-integrador
           env:
             - name: INITIAL_CLINIC_GROUPS
               value: {{ .Values.initialClinicGroups | toJson | quote }}

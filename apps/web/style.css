@@ -100,3 +100,31 @@ footer { text-align: center }
 .switcher button { padding: 13px 18px; width: 100%; border: 0; border-top: 1px solid #d5e2e6; background: transparent; color: #14344b; font: inherit; display: flex; justify-content: space-between; cursor: pointer }
 .switcher button:hover { background: #e9f6f5 }
 aside { padding: 18px 24px; margin-top: 24px; color: #753e00; background: #fff3d9; border-left: 4px solid #cf7b12; border-radius: 8px }
+
+main:has(.integration) { padding-top: 26px }
+.integration > a { color: #00675f; font-size: 15px; font-weight: 600 }
+.integration h1 { font-size: clamp(29px,4vw,38px); margin-top: 12px }
+.integration .card { overflow: hidden; margin-top: 17px }
+.pipeline, .integration form, .pipeline div, .api-result div { display: flex; align-items: center; gap: 14px }
+.pipeline, .integration form { padding: 16px 26px }
+.pipeline { background: #103945; color: white; justify-content: space-between; font-weight: 650 }
+.pipeline small { color: #bcdfdf }
+.pipeline svg { color: #82dfca }
+.integration form + form { border-top: 1px solid #dce6eb; background: #f8fbfc }
+.integration form > :first-child { margin-right: auto }
+.integration button { font: 600 15px system-ui; border: 1px solid transparent; cursor: pointer; padding: 12px 17px }
+.integration button.local:hover { border-color: #638cb6 }
+.integration form + form button { background: white; border-color: #b9ceda; font-size: 14px }
+.integration form + form button:hover { background: #e4f0fc }
+.integration .hint { text-align: center; padding: 28px 0; font-size: 16px }
+.api-result { margin-top: 18px; border-radius: 16px; padding: 18px 26px; background: #fff3dd; color: #734109 }
+.api-result.allow { background: #dbf4ed; color: #00594e }
+.api-result h2 { margin-top: 12px }
+.api-result p { color: inherit; margin: 4px 0 9px }
+.api-result .tag { background: white }
+.api-result div { flex-wrap: wrap; gap: 8px; font-size: 15px }
+@media (max-width: 800px) {
+  .integration form, .pipeline { align-items: stretch; flex-direction: column; padding: 16px; gap: 10px }
+  .pipeline > svg { display: none }
+  .api-result { padding: 16px }
+}

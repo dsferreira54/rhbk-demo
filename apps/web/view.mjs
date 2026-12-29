@@ -56,7 +56,57 @@ function panel(domain, session) {
       <div class="tile">${icon('file')}</div>
       <div><h2>Portal de Guias</h2><p>Consulte a fila de atendimento da ${operator.name}.</p></div>
       <a class="button" target="_blank" rel="noopener" href="https://portal-guias.${domain}/?org=${operator.alias}">Abrir Portal de Guias ${icon('arrow')}</a>
-    </section>`
+    </section>
+    ${session.role === 'operacao-interna' && operator.alias === 'vale' ? `<section class="card module">
+      <div class="tile">${icon('code')}</div>
+      <div><h2>Integração de Guias</h2><p>Acompanhe as consultas automáticas da Vale.</p></div>
+      <a class="button local" href="/integracao">Abrir integração ${icon('arrow')}</a>
+    </section>` : ''}`
+}
+
+function integration({ result, unavailable }) {
+  const button = (action, label, secondary = true) =>
+    `<button class="button${secondary ? ' local' : ''}" formaction="/integracao?acao=${action}">${label}</button>`
+  const messages = {
+    permitido: ['Consulta permitida', `Status da guia · ${escape(result?.value)}`],
+    somente_leitura: ['Alteração recusada', 'A conta de serviço só pode consultar. O status permanece igual.'],
+    guia_indisponivel: ['Guia indisponível', 'A consulta à Serra não retornou dados da guia.'],
+    token_invalido: ['Token recusado', 'A API exige guias-api como audiência.'],
+    sem_leitura: ['Consulta recusada', 'Falta a permissão de leitura.']
+  }
+  const [title, reason] = messages[result?.decision] ?? ['Resposta inesperada', 'Confira a configuração da integração.']
+  return `<div class="integration">
+    <a href="/">← Voltar ao Painel</a>
+    <h1>Integração de Guias</h1>
+    <p>Você inicia o teste. O sistema da Vale usa a própria conta de serviço.</p>
+    <div class="card">
+      <div class="pipeline">
+        <div>${icon('code')}<span><small>Conta de serviço</small>integrador-vale</span></div>${icon('arrow')}
+        <div>${icon('lock')}<span><small>Keycloak</small>Client Credentials</span></div>${icon('arrow')}
+        <div>${icon('file')}<span><small>API de Guias</small>guias-api</span></div>
+      </div>
+      <form method="post">
+        <div><strong>GUIA-DEMO-101</strong><small>Operadora Vale · Clínica Rosa</small></div>
+        ${button('consultar','Consultar status',false)}${button('alterar','Tentar alterar status')}
+      </form>
+      <form method="post">
+        <strong>Testes adicionais</strong>${button('serra','Consultar 201 da Serra')}${button('destino','Usar token de relatórios')}
+      </form>
+    </div>
+    ${unavailable ? '<aside role="alert">Não foi possível concluir a chamada. Confira o Keycloak e o Portal e tente novamente.</aside>' :
+      result ? `<section class="api-result ${result.status === 200 ? 'allow' : 'deny'}" role="status">
+        <div><span class="tag">HTTP ${result.status}</span><code>${result.method} ${result.path}</code></div>
+        <h2>${title}</h2><p>${reason}</p>
+        <div>${result.actor ? `Ator reconhecido pela API · <strong>${escape(result.actor)}</strong>` : 'A API não aceitou a identidade.'}</div>
+      </section>
+      <details class="card"><summary>${icon('code')} Diagnóstico da integração</summary>
+        <dl>${Object.entries({
+          'Cliente · azp': result.client, 'Audiência · aud': result.audience, 'Operadora': result.operator,
+          'Papel · realm_access': result.role
+        }).map(([key,value]) => `<div><dt>${key}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl>
+        <p>Campos do token de serviço verificado pelo Painel antes do envio à API.</p>
+      </details>` : '<p class="hint">Clique em <strong>Consultar status</strong> para ver a primeira resposta da API.</p>'}
+  </div>`
 }
 
 function queue(session, entries) {
@@ -131,6 +181,8 @@ export function render({ session, portal, error, domain, guidePage }) {
     body = `<section class="card copy"><h1>Entre pelo Painel</h1>
       <p>Não foi possível validar a sessão. Abra o Painel e entre novamente.</p>
       <a class="button" href="https://painel-operadora.${domain}/">Voltar ao Painel ${icon('arrow')}</a></section>`
+  } else if (guidePage?.integration) {
+    body = integration(guidePage)
   } else if (session) {
     body = (portal ? (guidePage.entries ? queue(session, guidePage.entries) : guideDetail(guidePage)) : panel(domain, session)) + identity(session)
   } else body = login()

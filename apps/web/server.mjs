@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs'
 import * as oidc from 'openid-client'
 import { createRemoteJWKSet, jwtVerify } from 'jose'
 import { render } from './view.mjs'
+import { runIntegration, serviceStatus } from './integration.mjs'
 import { operators, resolveOperator } from './organizations.mjs'
 import { guides, examples, guideRole, clinicGroups, decideGuide, listGuides, reviewGuide, canReview } from './guides.mjs'
 
@@ -204,6 +205,8 @@ createServer(async (req, res) => {
   try {
     const url = new URL(origin + req.url)
     if (url.pathname === '/health') return res.end('ok')
+    const status = portal && /^\/api\/guias\/(\d{3})\/status$/.exec(url.pathname)
+    if (status) return await serviceStatus(req, res, status[1], keys, issuer)
     if (url.pathname === '/backchannel-logout') return await backchannelLogout(req, res)
     if (url.pathname === '/session.js') {
       res.setHeader('Content-Type', 'text/javascript')
@@ -220,6 +223,28 @@ createServer(async (req, res) => {
     if (url.pathname === '/login') return await authorize(res, {local: url.searchParams.has('local')})
     const session = sessions.get(getCookie(req, 'session'))
     const active = session?.expires > Date.now()
+    if (!portal && url.pathname === '/integracao') {
+      if (!active) return redirect(res, '/')
+      const actor = await guideActor(session)
+      if (actor.role !== 'operacao-interna' || actor.operator !== 'vale' ||
+          (req.method === 'POST' && req.headers.origin !== origin)) {
+        res.statusCode = 403
+        return res.end('Integração disponível para a equipe interna da Vale.')
+      }
+      if (req.method === 'GET') return page(session, false, { integration: true })
+      const action = url.searchParams.get('acao')
+      if (req.method !== 'POST' || !['consultar','alterar','serra','destino'].includes(action)) {
+        res.statusCode = 400
+        return res.end('Ação inválida')
+      }
+      try {
+        const result = await runIntegration(action, keys, issuer, otherHome)
+        return page(session, false, { integration: true, result })
+      } catch {
+        res.statusCode = 502
+        return page(session, false, { integration: true, unavailable: true })
+      }
+    }
     if (url.pathname === '/logout') return logout(req, res, session)
     if (url.pathname === '/signed-out') {
       // The return trip visits the other host to expire its now orphaned cookies.
